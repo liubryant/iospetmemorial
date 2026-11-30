@@ -52,9 +52,20 @@ struct BackupClient {
         }
         return data
     }
-    func save(_ envelope: BackupEnvelope, key: String) async throws -> Int {
-        let body = try MemorialCoding.encoder.encode(envelope)
+    func backupBody(_ envelope: BackupEnvelope) throws -> Data {
+        var upload = envelope
+        let local = envelope.garden.photos
+        let captions = local.prefix(6).map(MemoryPhotoCaption.init)
+        let archived = envelope.garden.archivedPhotoCaptions ?? []
+        // The current cloud API accepts up to six caption records and one image.
+        let ids = Set(captions.map(\.id))
+        upload.garden.archivedPhotoCaptions = captions + Array(archived.lazy.filter { !ids.contains($0.id) }.prefix(6 - captions.count))
+        upload.garden.photos = try local.prefix(1).map { try $0.uploadCopy() }
+        let body = try MemorialCoding.encoder.encode(upload)
         guard body.count <= 1_600_000 else { throw MemorialError(message: L("备份太大，请减少照片后重试。")) }
+        return body
+    }
+    func save(_ body: Data, key: String) async throws -> Int {
         let data = try await request(method: "PUT", key: key, body: body)
         struct Version: Decodable { let version: Int }
         return try JSONDecoder().decode(Version.self, from: data).version

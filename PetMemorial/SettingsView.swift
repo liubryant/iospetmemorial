@@ -94,14 +94,14 @@ struct SettingsView: View {
                     NavigationLink { LegalDocumentView(document:.agreement) } label: { settingsLabel(L("用户协议"),icon:"doc.text") }
                     NavigationLink { LegalDocumentView(document:.privacy) } label: { settingsLabel(L("隐私政策"),icon:"hand.raised.fill") }
                     NavigationLink { PrivacyView() } label: { settingsLabel(L("隐私与使用说明"), icon: "hand.raised") }
-                    LabeledContent(L("版本"), value: L("1.0.0 · 首版"))
+                    LabeledContent(L("版本"), value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
                 }
                 if store.garden != nil {
                     Section { Button(L("删除全部纪念资料"), role: .destructive) { deletion = true }.disabled(store.isSyncing) } footer: { Text(L("删除照片、信件和纪念资料，释放已认领的公开碑位；已开启的云备份也会一并删除。不会删除系统相册的原图。")) }
                 }
                 Section {
                     VStack(spacing:8) {
-                        Label(L("宠物纪念馆"),systemImage:"pawprint.fill").font(.subheadline.weight(.medium))
+                        Label(L("爪印花园"),systemImage:"pawprint.fill").font(.subheadline.weight(.medium))
                         Text(L("没有要求你放下，也不急着说再见。\n愿这里成为你安放想念的小小角落。"))
                             .font(.caption).lineSpacing(5).multilineTextAlignment(.center)
                     }.foregroundStyle(Palette.muted).frame(maxWidth:.infinity).padding(.vertical,12)
@@ -110,7 +110,7 @@ struct SettingsView: View {
                 .alert(L("开启私密云备份？"), isPresented: $consent) {
                     Button(L("暂不开启"), role: .cancel) { }
                     Button(L("同意并备份")) { Task { await store.enableCloud() } }
-                } message: { Text(L("宠物资料、照片、信件和花园设置将通过 HTTPS 上传至开发者运营的中国境内服务器。内容不会公开展示；备份不是端到端加密。持有备份钥匙的人可以访问或删除资料，请勿分享给他人。")) }
+                } message: { Text(L("宠物资料、信件、照片说明及相册首图将上传到服务器。首图通过审核后才可恢复，其余照片仅保留在本机。备份不会公开，也不是端到端加密，请妥善保管备份钥匙。")) }
                 .alert(L("永久删除全部纪念资料？"), isPresented: $deletion) {
                     Button(L("保留"), role: .cancel) { }
                     Button(L("确认删除"), role: .destructive) { Task { await store.deleteGarden() } }
@@ -172,7 +172,7 @@ struct PrivacyView: View {
                 Text(L("只属于你们的记忆")).font(.title2.weight(.medium))
                 paragraph(L("本机保存"), L("默认在本机保存宠物资料、你选择的照片、信件与纪念设置。选照片使用系统选择器，不会扫描或上传整本相册。删除应用可能丢失本机资料。"))
                 paragraph(L("可选云备份"), L("同意开启后，以上内容通过 HTTPS 发送至开发者服务器并保存于中国境内。云端按备份钥匙隔离，不公开展示，也没有陌生人聊天。数据不是端到端加密；不要上传身份证件、家庭住址等无关敏感信息。"))
-                paragraph(L("共享纪念园"), L("主动认领并确认后，仅公开宠物昵称、相册首张照片及纪念介绍。其他照片与信件不会公开。修改私密资料后，需在纪念碑详情点击更新公开资料。可以释放碑位撤回公开内容；每个身份仅可认领一座碑位。"))
+                paragraph(L("共享纪念园"), L("主动认领并确认后，公开宠物昵称和纪念介绍。相册首图经过人工审核后才会公开。头像和纪念碑共用一张服务端图片，其他照片与信件保持私密。可以释放碑位撤回公开内容。"))
                 paragraph(L("纪念分享与访客互动"), L("公开纪念页可在浏览器访问，只展示你已发布的昵称、首张照片和介绍。访客献花、点灯会保存互动类型、日期及匿名身份索引；仅主人可查看最近来访记录，不展示手机号。收藏按当前身份保存，可随时取消。释放碑位将使原链接失效，并删除对应祝福和收藏关联；别人已保存的分享图片无法远程收回。"))
                 paragraph(L("本地提醒"), L("纪念日通知默认关闭，开启前申请系统通知权限。提醒日期和开关仅用于本机通知；退出账号会取消该账号的待发提醒。系统关闭通知或勿扰模式可能影响提醒展示。"))
                 paragraph(L("账号登录"), L("复用已有后台手机号账号，支持验证码与密码登录。登录令牌保存在设备钥匙串中。首次确认关联时，可将游客资料及碑位绑定到账户；已有云端资料不会被游客资料覆盖。账号与游客的本机数据分开保存。退出不会注销账号或删除其纪念碑。验证码登录可能自动注册账号。"))

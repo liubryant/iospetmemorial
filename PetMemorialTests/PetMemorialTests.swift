@@ -1,4 +1,5 @@
 import XCTest
+import AVFoundation
 import UIKit
 import RealityKit
 import simd
@@ -6,6 +7,36 @@ import UserNotifications
 @testable import PetMemorial
 
 final class PetMemorialTests: XCTestCase {
+    @MainActor
+    func testHomeScreenQuickActionsRegistrationAndDelivery() throws {
+        let expected: [HomeScreenAction] = [.garden, .town, .photos, .letters]
+        let items = try XCTUnwrap(UIApplication.shared.shortcutItems)
+        XCTAssertEqual(items.compactMap(HomeScreenAction.init(item:)), expected)
+        XCTAssertTrue(items.allSatisfy { !$0.localizedTitle.isEmpty && $0.icon != nil })
+
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let delegate = HomeScreenActionSceneDelegate()
+        for (item, action) in zip(items, expected) {
+            delegate.windowScene(scene, performActionFor: item) { XCTAssertTrue($0) }
+            XCTAssertEqual(delegate.consumeAction(), action)
+            XCTAssertNil(delegate.consumeAction())
+        }
+        let unknown = UIApplicationShortcutItem(type: "unknown", localizedTitle: "Unknown")
+        delegate.windowScene(scene, performActionFor: unknown) { XCTAssertFalse($0) }
+        XCTAssertNil(delegate.consumeAction())
+    }
+
+    func testPlazaSoundsAreBundledAndPlayableInCatalogOrder() throws {
+        let sounds = PlazaSound.allCases
+        XCTAssertEqual(sounds.map(\.id), ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"])
+        XCTAssertEqual(sounds.first, PlazaSound.defaultSound)
+        for sound in sounds {
+            let url = try XCTUnwrap(sound.resourceURL)
+            let file = try AVAudioPlayer(contentsOf: url)
+            XCTAssertEqual(file.duration, 30, accuracy: 0.2, sound.id)
+            XCTAssertGreaterThan(file.numberOfChannels, 0, sound.id)
+        }
+    }
     func testForestPathsAndLakeBoundary() {
         XCTAssertTrue(ForestLayout.isWalkable(ForestLayout.entry))
         for p:SIMD3<Float> in [[0,0,-8.5],[7.3,0,0],[-7,0,-3.5],[0,0,2],[-4,0,2],[4,0,2]] {
@@ -128,19 +159,59 @@ final class PetMemorialTests: XCTestCase {
             UIColor.orange.setFill(); context.fill(CGRect(x: 0, y: 0, width: 100, height: 100))
         }
         let data = try XCTUnwrap(image.pngData())
-        for _ in 0..<6 { try store.addPhoto(data: data, caption: "记忆") }
-        XCTAssertThrowsError(try store.addPhoto(data: data, caption: "不能超过六张"))
+        for _ in 0..<9 { try store.addPhoto(data: data, caption: "记忆") }
         store.addLetter("我很想你。")
         store.offerFlower(); store.lightCandle()
         let reopened = GardenStore(fileURL: url)
-        XCTAssertEqual(reopened.garden?.photos.count, 6)
+        XCTAssertEqual(reopened.garden?.photos.count, 9)
         XCTAssertEqual(reopened.garden?.letters.first?.text, "我很想你。")
         XCTAssertEqual(reopened.garden?.flowerCount, 1)
-        let compressed = try XCTUnwrap(Data(base64Encoded: reopened.garden!.photos[0].imageBase64))
+        let photos = try XCTUnwrap(reopened.garden?.photos)
+        let compressed = try XCTUnwrap(photos[0].imageData)
+        let photoFiles = photos.compactMap(\.imageFileURL)
+        XCTAssertEqual(photoFiles.count, 9)
+        XCTAssertTrue(photos.allSatisfy { $0.imageBase64.isEmpty })
         XCTAssertNotNil(UIImage(data: compressed))
         XCTAssertLessThanOrEqual(compressed.count, 145000)
+        let payload = try ParkClient.publication(XCTUnwrap(reopened.garden), index: 2)
+        let published = try XCTUnwrap(JSONSerialization.jsonObject(with: payload) as? [String: Any])
+        XCTAssertEqual(published["photo"] as? String, compressed.base64EncodedString())
+        let body = try BackupClient().backupBody(BackupEnvelope(version: 0, garden: XCTUnwrap(reopened.garden)))
+        let uploaded = try MemorialCoding.decoder.decode(BackupEnvelope.self, from: body)
+        XCTAssertEqual(uploaded.garden.photos.count, 1)
+        XCTAssertEqual(uploaded.garden.photos.first?.imageBase64, compressed.base64EncodedString())
+        XCTAssertNil(uploaded.garden.photos.first?.localImageID)
+        reopened.update { $0.photos.removeLast() }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: photoFiles[8].path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: photoFiles[0].path))
         await reopened.deleteGarden()
         XCTAssertNil(GardenStore(fileURL: url).garden)
+        XCTAssertTrue(photoFiles.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) })
+    }
+
+    @MainActor
+    func testInlinePhotoMigratesWithoutChangingIdentityOrCaption() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let file = directory.appendingPathComponent("garden.json")
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 20, height: 20)).image { context in
+            UIColor.green.setFill(); context.fill(CGRect(x: 0, y: 0, width: 20, height: 20))
+        }
+        let jpeg = try XCTUnwrap(image.jpegData(compressionQuality: 0.8))
+        let legacy = MemoryPhoto(imageBase64: jpeg.base64EncodedString(), caption: "旧照片")
+        var garden = MemorialGarden(name: "旧花园", species: "cat", story: "")
+        garden.photos = [legacy]
+        try MemorialCoding.encoder.encode(SavedState(garden: garden)).write(to: file)
+        let migrated = try XCTUnwrap(GardenStore(fileURL: file).garden?.photos.first)
+        XCTAssertEqual(migrated.id, legacy.id)
+        XCTAssertEqual(migrated.caption, legacy.caption)
+        XCTAssertEqual(migrated.createdAt.timeIntervalSince1970, legacy.createdAt.timeIntervalSince1970, accuracy: 0.001)
+        XCTAssertEqual(migrated.imageData, jpeg)
+        XCTAssertTrue(migrated.imageBase64.isEmpty)
+        let reopened = try XCTUnwrap(GardenStore(fileURL: file).garden?.photos.first)
+        XCTAssertEqual(reopened.imageFileURL, migrated.imageFileURL)
+        XCTAssertEqual(reopened.imageData, jpeg)
     }
 
     func testParkPathsAndMemorialCollisions() {

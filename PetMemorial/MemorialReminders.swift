@@ -59,7 +59,14 @@ struct MemorialDatesView:View {
                 VStack(alignment:.leading,spacing:22) {
                     Image(systemName:"sun.max").font(.system(size:42,weight:.light)).foregroundStyle(Color(red:0.73,green:0.56,blue:0.28)).padding(22).background(.white,in:Circle()).frame(maxWidth:.infinity)
                     Text(L("值得记住的日子")).font(.system(size:28,weight:.medium,design:.serif)).frame(maxWidth:.infinity)
-                    Text(L("日子向前，爱留在心里。\n在特别的一天，给想念留一点时间。")).font(.subheadline).lineSpacing(5).multilineTextAlignment(.center).foregroundStyle(Palette.muted).frame(maxWidth:.infinity)
+                    Text(L("日子向前，爱留在心里。在特别的一天，给想念留一点时间。"))
+                        .font(.subheadline)
+                        .lineSpacing(4)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(Palette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: 320)
+                        .frame(maxWidth: .infinity)
                     if let garden=store.garden {
                         if let date=garden.birthday { dateCard(L("它的生日"),symbol:"gift",date:date) }
                         if let date=garden.memorialDate { dateCard(L("我们的纪念日"),symbol:"leaf",date:date) }

@@ -1,7 +1,12 @@
+import AVFoundation
+import StoreKit
 import SwiftUI
+import UIKit
 
 @main
 struct PetMemorialApp: App {
+    @UIApplicationDelegateAdaptor(PetMemorialAppDelegate.self) private var appDelegate
+
     init() {
         #if DEBUG
         let args=ProcessInfo.processInfo.arguments
@@ -17,6 +22,89 @@ struct PetMemorialApp: App {
         WindowGroup { LegalGateView().preferredColorScheme(.light) }
     }
 }
+
+enum HomeScreenAction: String, CaseIterable {
+    case garden, town, photos, letters
+
+    private static let prefix = "cn.cjym.petmemorial.shortcut."
+
+    init?(item: UIApplicationShortcutItem) {
+        guard item.type.hasPrefix(Self.prefix) else { return nil }
+        self.init(rawValue: String(item.type.dropFirst(Self.prefix.count)))
+    }
+
+    var shortcutItem: UIApplicationShortcutItem {
+        let title: String
+        let symbol: String
+        switch self {
+        case .garden:
+            title = L("花园")
+            symbol = "leaf"
+        case .town:
+            title = L("爪印小镇")
+            symbol = "sparkles"
+        case .photos:
+            title = L("相册")
+            symbol = "photo.on.rectangle.angled"
+        case .letters:
+            title = L("信箱")
+            symbol = "envelope"
+        }
+        return UIApplicationShortcutItem(
+            type: Self.prefix + rawValue,
+            localizedTitle: title,
+            localizedSubtitle: nil,
+            icon: UIApplicationShortcutIcon(systemImageName: symbol)
+        )
+    }
+}
+
+final class PetMemorialAppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        application.shortcutItems = HomeScreenAction.allCases.map(\.shortcutItem)
+        return true
+    }
+
+    func application(
+        _ application: UIApplication,
+        configurationForConnecting session: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(name: nil, sessionRole: session.role)
+        configuration.delegateClass = HomeScreenActionSceneDelegate.self
+        return configuration
+    }
+}
+
+final class HomeScreenActionSceneDelegate: NSObject, UIWindowSceneDelegate, ObservableObject {
+    @Published private(set) var pendingAction: HomeScreenAction?
+
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        pendingAction = options.shortcutItem.flatMap(HomeScreenAction.init(item:))
+    }
+
+    func windowScene(
+        _ windowScene: UIWindowScene,
+        performActionFor shortcutItem: UIApplicationShortcutItem,
+        completionHandler: @escaping (Bool) -> Void
+    ) {
+        guard let action = HomeScreenAction(item: shortcutItem) else {
+            completionHandler(false)
+            return
+        }
+        pendingAction = action
+        completionHandler(true)
+    }
+
+    func consumeAction() -> HomeScreenAction? {
+        defer { pendingAction = nil }
+        return pendingAction
+    }
+}
+
 enum Palette {
     static let cream = Color(red: 0.97, green: 0.96, blue: 0.93)
     static let ink = Color(red: 0.20, green: 0.27, blue: 0.23)
@@ -38,12 +126,16 @@ struct PillButton: ButtonStyle {
 struct RootView: View {
     @ObservedObject private var analytics = AppAnalytics.shared
     @EnvironmentObject private var store: GardenStore
+    @EnvironmentObject private var homeScreenActions: HomeScreenActionSceneDelegate
     @State private var tab = 0
+    @State private var townPresented = false
+    @State private var townShortcutRequest = 0
     @Environment(\.scenePhase) private var scenePhase
     private var reminderIdentity:String { "\(store.state.accountId ?? "guest")|\(store.garden?.id ?? "")|\(store.garden?.name ?? "")|\(store.garden?.birthday?.timeIntervalSince1970 ?? 0)|\(store.garden?.memorialDate?.timeIntervalSince1970 ?? 0)" }
     var body: some View {
         TabView(selection: $tab) {
-            HomeView().tabItem { Label(L("花园"), systemImage: "leaf") }.tag(0)
+            HomeView(immersive: $townPresented, townShortcutRequest: townShortcutRequest)
+                .tabItem { Label(L("花园"), systemImage: "leaf") }.tag(0)
             PhotosView().tabItem { Label(L("相册"), systemImage: "photo.on.rectangle.angled") }.tag(1)
             LettersView().tabItem { Label(L("信箱"), systemImage: "envelope") }.tag(2)
             SettingsView().tabItem { Label(L("我的"), systemImage: "person.crop.circle") }.tag(3)
@@ -57,7 +149,12 @@ struct RootView: View {
             analytics.record([AppAnalytics.Event.home, .photos, .letters, .settings][value])
         }
         .task(id:reminderIdentity) { await MemorialReminders.sync(store.garden,account:store.state.accountId) }
-        .onChange(of:scenePhase) { _,phase in if phase == .active { Task { await MemorialReminders.sync(store.garden,account:store.state.accountId) } } }
+        .onChange(of: homeScreenActions.pendingAction, initial: true) { _, _ in openHomeScreenAction() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            openHomeScreenAction()
+            Task { await MemorialReminders.sync(store.garden, account: store.state.accountId) }
+        }
         .task { if store.state.cloudEnabled { await store.backup() } }
         .alert(L("温馨提示"), isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) {
             Button(L("知道了"), role: .cancel) { store.error = nil }
@@ -70,11 +167,30 @@ struct RootView: View {
             }
         }
     }
+
+    private func openHomeScreenAction() {
+        guard scenePhase == .active, let action = homeScreenActions.consumeAction() else { return }
+        if action != .town { townPresented = false }
+        switch action {
+        case .garden:
+            tab = 0
+        case .town:
+            tab = 0
+            if !townPresented { townShortcutRequest += 1 }
+        case .photos:
+            tab = 1
+        case .letters:
+            tab = 2
+        }
+    }
 }
 struct HomeView: View {
+    @Binding var immersive: Bool
+    let townShortcutRequest: Int
+
     @EnvironmentObject private var store: GardenStore
     @State private var edit = false
-    @State private var immersive = false
+    @State private var handledTownShortcut = 0
     @StateObject private var previewCapture = GardenPreviewCapture()
     @State private var gardenPreview: UIImage?
     @State private var capturingPreview = false
@@ -117,7 +233,26 @@ struct HomeView: View {
                                 stat("\(garden.letters.count)", L("写给你的信"))
                             }.padding(.vertical, 10)
                             Button { enterTown() } label: { Label(L("走进爪印小镇，陪你一会儿"), systemImage: "sparkles") }.buttonStyle(PillButton()).accessibilityIdentifier("enterTown")
-                            Button { dates=true } label: { HStack(spacing:14) { Image(systemName:"calendar.badge.clock").font(.title2);VStack(alignment:.leading,spacing:5) { Text(L("值得记住的日子")).font(.headline);Text(L("生日、纪念日，让想念如约而至")).font(.caption).foregroundStyle(Palette.muted) };Spacer();Image(systemName:"chevron.right").font(.caption) }.padding(20).background(.white,in:RoundedRectangle(cornerRadius:22)) }
+                            Button { dates = true } label: {
+                                HStack(spacing: 14) {
+                                    Image(systemName: "calendar.badge.clock").font(.title2).fixedSize()
+                                    VStack(alignment: .leading, spacing: 5) {
+                                        Text(L("值得记住的日子")).font(.headline)
+                                        Text(L("生日、纪念日，让想念如约而至"))
+                                            .font(.caption)
+                                            .foregroundStyle(Palette.muted)
+                                    }
+                                    .multilineTextAlignment(.leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    Image(systemName: "chevron.forward").font(.caption).fixedSize()
+                                }
+                                .foregroundStyle(Palette.green)
+                                .padding(20)
+                                .background(.white, in: RoundedRectangle(cornerRadius: 22))
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
                             if !garden.story.isEmpty {
                                 VStack(alignment: .leading, spacing: 10) {
                                     Label(L("我们的故事"), systemImage: "heart").font(.subheadline.weight(.semibold))
@@ -141,6 +276,11 @@ struct HomeView: View {
                 .sheet(isPresented: $edit) { GardenEditor(garden: store.garden) }
                 .fullScreenCover(isPresented: $immersive, onDismiss: { gardenPreview=nil }) { ImmersiveGarden() }
                 .sheet(isPresented:$dates) { MemorialDatesView() }
+        }
+        .task(id: townShortcutRequest) {
+            guard handledTownShortcut != townShortcutRequest else { return }
+            handledTownShortcut = townShortcutRequest
+            enterTown()
         }
     }
     private func enterTown() {
@@ -186,8 +326,14 @@ struct GardenEditor: View {
                 Section(L("值得记住的日子")) {
                     Toggle(L("记录生日"), isOn: $hasBirthday)
                     if hasBirthday { DatePicker(L("生日"), selection: $birthday, in: ...Date(), displayedComponents: .date) }
-                    Toggle(L("记录告别日期"), isOn: $hasMemorial)
-                    if hasMemorial { DatePicker(L("告别日期"), selection: $memorialDate, in: ...Date(), displayedComponents: .date) }
+                    Picker(L("告别日期"), selection: $hasMemorial) {
+                        Text(L("至今")).tag(false)
+                        Text(L("指定日期")).tag(true)
+                    }
+                    .pickerStyle(.menu)
+                    if hasMemorial {
+                        DatePicker(L("告别日期"), selection: $memorialDate, in: ...Date(), displayedComponents: .date)
+                    }
                 }
                 Section { TextEditor(text: $story).frame(minHeight: 120).onChange(of: story) { _, value in story = String(value.prefix(500)) } } header: { Text(L("我们的故事")) } footer: { Text(L("{0}/500 · 可以写下它的小习惯、喜欢的食物，或最想记住的瞬间。", story.count)) }
                 Section { Text(L("资料和照片默认仅保存在本机。开启云备份前，会再次征求你的同意。此处的小动物是纪念形象，不是由照片重建的真实宠物。")) .font(.footnote).foregroundStyle(.secondary) }
@@ -199,7 +345,10 @@ struct GardenEditor: View {
         }.tint(Palette.green)
     }
     private func save() {
-        if hasBirthday && hasMemorial && birthday > memorialDate { store.error = L("生日不能晚于告别日期。"); return }
+        if hasBirthday && hasMemorial && Calendar.current.compare(birthday, to: memorialDate, toGranularity: .day) == .orderedDescending {
+            store.error = L("生日不能晚于告别日期。")
+            return
+        }
         var garden = original ?? MemorialGarden(name: "", species: species, story: "")
         garden.name = name.trimmingCharacters(in: .whitespacesAndNewlines); garden.species = species; garden.story = story
         garden.birthday = hasBirthday ? birthday : nil; garden.memorialDate = hasMemorial ? memorialDate : nil
@@ -208,24 +357,64 @@ struct GardenEditor: View {
 }
 struct ImmersiveGarden: View {
     @AppStorage("parkAvatarStyle") private var avatarStyle = "classic"
+    @AppStorage("plazaSoundSelection") private var plazaSoundID = PlazaSound.defaultSound.rawValue
     @EnvironmentObject private var store: GardenStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.requestReview) private var requestReview
     @StateObject private var controls = ParkControls()
     @StateObject private var park = ParkStore()
+    @StateObject private var plazaAudio = PlazaAudioPlayer()
     @State private var showMap = false
     @State private var switching = false
+    @State private var boardAvatars: [Data] = []
+    @State private var boardRefresh = 0
+    @State private var plazaReviewPending = false
+
+    private var isInPlaza: Bool {
+        !controls.forest && !switching
+    }
+
+    private var canRequestPlazaReview: Bool {
+        plazaReviewPending && isInPlaza && !controls.forestRequested && scenePhase == .active
+            && !showMap && controls.selected == nil && controls.venue == nil
+            && park.error == nil && !plazaAudio.showFailure && store.garden != nil
+    }
+    private var plazaSound: PlazaSound? {
+        guard !plazaSoundID.isEmpty else { return nil }
+        return PlazaSound(rawValue: plazaSoundID) ?? .defaultSound
+    }
+    private var isPlazaAudible: Bool {
+        scenePhase == .active && !controls.forest && !controls.forestRequested && !switching
+    }
     var body: some View {
         ZStack {
             if switching {
                 Palette.cream.ignoresSafeArea()
                 VStack(spacing:16) { ProgressView(); Text(controls.forestRequested ? L("沿着小径，走进回忆森林…") : L("正在返回爪印小镇…")).foregroundStyle(Palette.muted) }
             } else {
-                MemorialParkScene(controls: controls, garden: store.garden, plots: park.plots).id(controls.forest).ignoresSafeArea()
+                MemorialParkScene(controls: controls, garden: store.garden, plots: park.plots, boardAvatars: boardAvatars)
+                    .id(controls.forest).ignoresSafeArea()
             }
             VStack(spacing: 12) {
                 HStack {
                     Button { if controls.forest { controls.forestRequested=false } else { dismiss() } } label: { Image(systemName: "chevron.down").frame(width:44,height:44).background(.regularMaterial,in:Circle()) }.accessibilityLabel(controls.forest ? L("返回广场") : L("返回"))
+                    if !controls.forest {
+                        Menu {
+                            Picker(L("广场环境音"), selection: $plazaSoundID) {
+                                Text(L("关闭声音")).tag("")
+                                ForEach(PlazaSound.allCases) { sound in
+                                    Text(sound.title).tag(sound.rawValue)
+                                }
+                            }
+                        } label: {
+                            Image(systemName: plazaSound == nil ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                                .frame(width: 44, height: 44)
+                                .background(.regularMaterial, in: Circle())
+                        }
+                        .accessibilityLabel(L("广场环境音"))
+                        .accessibilityValue(plazaSound?.title ?? L("关闭声音"))
+                    }
                     Spacer()
                     Menu {
                         Picker(L("人物形象"), selection: $avatarStyle) {
@@ -307,7 +496,7 @@ struct ImmersiveGarden: View {
                         }
                     }
                 } else {
-                    TownMapView(park:park, onForest: { controls.forestRequested=true }, onPlace: { place in
+                    TownMapView(park:park, position:controls.mapPosition, onForest: { controls.forestRequested=true }, onPlace: { place in
                         controls.destination=place.arrival; controls.autoWalk=false
                     }, onMonument: { index in controls.destination=ParkLayout.arrival(index) })
                 }
@@ -317,7 +506,8 @@ struct ImmersiveGarden: View {
                 if let index = controls.selected { MonumentDetail(index:index).environmentObject(park) }
             }
             .sheet(item:$controls.venue) { place in
-                TownVenueView(place:place, controls:controls)
+                if place == .board { LetterBoardView() }
+                else { TownVenueView(place:place, controls:controls) }
             }
             .sheet(isPresented:Binding(get:{controls.forestDetail != nil},set:{if !$0 {controls.forestDetail=nil}})) {
                 ForestMemoryView(target:controls.forestDetail ?? "tree")
@@ -337,16 +527,78 @@ struct ImmersiveGarden: View {
                 controls.petMessage=nil;controls.forestAction=nil
                 switching=false;syncActivity()
             }
-            .onChange(of:controls.venue) { _, _ in syncActivity() }
-            .onChange(of:scenePhase) { _, _ in syncActivity() }
+            .onChange(of:controls.venue) { previous, next in
+                syncActivity()
+                if next == nil && (previous == .board || previous == .plaza) { boardRefresh += 1 }
+            }
+            .onChange(of:scenePhase) { _, _ in syncActivity(); boardRefresh += 1 }
             .onChange(of:controls.selected) { _, _ in syncActivity() }
             .onAppear { AppAnalytics.shared.record(.town) }
-            .onChange(of:controls.forest) { _, forest in AppAnalytics.shared.record(forest ? .forest : .town) }
+            .onChange(of:controls.forest) { _, forest in
+                AppAnalytics.shared.record(forest ? .forest : .town)
+                boardRefresh += 1
+            }
             .onChange(of:showMap) { _, _ in syncActivity() }
-            .onDisappear { controls.active = false; controls.movement = .zero }
+            .onDisappear { controls.active = false; controls.movement = .zero; plazaAudio.stop() }
+            .onChange(of: isInPlaza, initial: true) { _, inPlaza in
+                recordPlazaVisit(inPlaza)
+            }
+            .task(id: canRequestPlazaReview) {
+                guard canRequestPlazaReview else { return }
+                do { try await Task.sleep(for: .seconds(1.5)) } catch { return }
+                guard !Task.isCancelled, canRequestPlazaReview else { return }
+                plazaReviewPending = false
+                requestPlazaReviewIfWithinDailyLimit()
+            }
+            .task(id: "\(plazaSoundID):\(isPlazaAudible)") {
+                plazaAudio.update(sound: plazaSound, shouldPlay: isPlazaAudible)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) {
+                plazaAudio.handleInterruption($0, sound: plazaSound, shouldPlay: isPlazaAudible)
+            }
             .task { await park.refresh() }
+            .task(id: boardRefresh) {
+                guard !controls.forest, scenePhase == .active else { return }
+                while !Task.isCancelled {
+                    let avatars = (try? await LetterBoardClient.plazaAvatars()) ?? []
+                    guard !Task.isCancelled else { return }
+                    if avatars != boardAvatars { boardAvatars = avatars }
+                    do { try await Task.sleep(for: .seconds(60)) } catch { return }
+                }
+            }
             .alert(L("共享园区"),isPresented:Binding(get:{ park.error != nil },set:{ if !$0 { park.error=nil } })) { Button(L("重试")) { Task { await park.refresh() } }; Button(L("稍后"),role:.cancel) {} } message: { Text(park.error ?? "") }
+            .alert(L("广场环境音"), isPresented: $plazaAudio.showFailure) {
+                Button(L("知道了"), role: .cancel) {}
+            } message: { Text(L("声音暂时无法播放，请稍后重试。")) }
     }
+    private func recordPlazaVisit(_ inPlaza: Bool) {
+        plazaReviewPending = false
+        guard inPlaza, let garden = store.garden else { return }
+
+        let defaults = UserDefaults.standard
+        let key = "plazaReview.firstVisit.\(garden.id)"
+        if defaults.bool(forKey: key) {
+            plazaReviewPending = true
+        } else {
+            defaults.set(true, forKey: key)
+        }
+    }
+
+    private func requestPlazaReviewIfWithinDailyLimit() {
+        let defaults = UserDefaults.standard
+        let dayKey = "plazaReview.lastRequestDate"
+        let countKey = "plazaReview.dailyRequestCount"
+        let now = Date()
+        let lastRequest = defaults.object(forKey: dayKey) as? Date ?? .distantPast
+        let count = Calendar.current.isDate(lastRequest, inSameDayAs: now)
+            ? defaults.integer(forKey: countKey) : 0
+        guard count < 2 else { return }
+
+        defaults.set(now, forKey: dayKey)
+        defaults.set(count + 1, forKey: countKey)
+        requestReview()
+    }
+
     private func syncActivity() {
         controls.active = scenePhase == .active && controls.selected == nil && controls.venue == nil && controls.forestDetail == nil && !showMap && !switching
         controls.movement = .zero
@@ -381,7 +633,7 @@ struct MonumentDetail: View {
                         Text(monument.story).frame(maxWidth:.infinity,alignment:.leading)
                         MonumentCommunityView(monument:monument) { Task { await park.refresh() } }
                         if monument.isMine {
-                            Text(L("我的纪念碑 · 昵称、首张照片与介绍已公开")).font(.caption).foregroundStyle(.secondary)
+                            Text(monument.photoReview?.message ?? L("我的纪念碑")).font(.caption).foregroundStyle(.secondary)
                             Button(L("更新公开资料")) { confirmClaim=true }.disabled(store.garden == nil)
                             Button(L("释放这个碑位"),role:.destructive) { confirmRelease=true }
                         } else { Text(L("一位被爱着的伙伴")).foregroundStyle(.secondary) }
@@ -391,11 +643,11 @@ struct MonumentDetail: View {
                     }
                     if park.busy { ProgressView() }
                     if let error=park.error { Text(error).foregroundStyle(.red); Button(L("刷新园区")) { Task { await park.refresh() } } }
-                    Text(L("共享园区仅展示主动发布的昵称、首张照片和介绍。相册其他照片及信件不公开。登录账号可跨设备识别碑位；私密资料仍需在“我的”主动开启云备份。")).font(.footnote).foregroundStyle(.secondary)
+                    Text(L("共享园区展示主动发布的昵称和介绍，照片通过审核后才会展示。")).font(.footnote).foregroundStyle(.secondary)
                 }.padding(24).disabled(park.busy)
             }.background(Palette.cream).navigationTitle(L("{0} 号纪念碑", index+1)).navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement:.confirmationAction) { Button(L("关闭")) { dismiss() }.disabled(park.busy).accessibilityIdentifier("monumentClose") } }
-                .confirmationDialog(L("将宠物昵称、首张照片和纪念介绍公开到共享园区。若已有碑位，将迁至此处；信件始终保持私密。"),isPresented:$confirmClaim,titleVisibility:.visible) {
+                .confirmationDialog(L("公开宠物昵称和纪念介绍，并提交首图审核。图片审核通过后才会公开。若已有碑位，将迁至此处。"),isPresented:$confirmClaim,titleVisibility:.visible) {
                     Button(L("确认公开并认领")) {
                         guard let garden=store.garden else { return }
                         // Remember possible ownership even if the network loses the success response.
@@ -412,6 +664,7 @@ struct MonumentDetail: View {
 
 struct TownMapView: View {
     @ObservedObject var park:ParkStore
+    var position:SIMD3<Float> = TownPlace.plaza.arrival
     let onForest:()->Void
     let onPlace:(TownPlace)->Void
     let onMonument:(Int)->Void
@@ -419,32 +672,142 @@ struct TownMapView: View {
     var body:some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment:.leading,spacing:18) {
-                    Text(L("今天，想去哪里坐坐？")).font(.title2.weight(.medium))
-                    Text(L("轻点目的地即可抵达。建筑门前也可以进入。")).font(.subheadline).foregroundStyle(Palette.muted)
-                    Button { onForest();dismiss() } label: {
-                        HStack(spacing:16) {
-                            Image(systemName:"tree.fill").font(.title).frame(width:56,height:56)
-                            VStack(alignment:.leading,spacing:6) { Text(L("回忆森林")).font(.headline);Text(L("金色纪念树 · 静谧湖畔 · 落叶步道")).font(.caption) }
-                            Spacer();Image(systemName:"arrow.right")
-                        }.padding(16).foregroundStyle(.white).background(Palette.green,in:RoundedRectangle(cornerRadius:24))
-                    }.buttonStyle(.plain)
-                    ForEach(TownPlace.allCases) { place in
-                        Button { onPlace(place);dismiss() } label: {
-                            HStack(spacing:16) {
-                                Image(systemName:place.icon).font(.title2).frame(width:56,height:56).background(Palette.cream,in:RoundedRectangle(cornerRadius:18))
-                                VStack(alignment:.leading,spacing:6) { Text(place.title).font(.headline);Text(place.detail).font(.caption).foregroundStyle(Palette.muted) }
-                                Spacer();Image(systemName:"location.fill")
-                            }.padding(16).background(.white,in:RoundedRectangle(cornerRadius:24))
-                        }.buttonStyle(.plain)
-                    }
+                VStack(alignment:.leading,spacing:12) {
+                    Text(L("今天，想去哪里坐坐？")).font(.headline)
+                    Text(L("轻点目的地即可抵达。建筑门前也可以进入。")).font(.caption).foregroundStyle(Palette.muted)
+                    GeometryReader { geo in
+                        let size=geo.size
+                        ZStack {
+                            TownAtlasArtwork().accessibilityHidden(true)
+                            NavigationLink { ParkDirectoryView(park:park) { index in onMonument(index);dismiss() } } label: {
+                                atlasLabel(L("共享纪念园"),"leaf.fill",Palette.green)
+                            }.position(atlasPoint(0,-8,size))
+                            ForEach(TownPlace.allCases) { place in
+                                Button { onPlace(place);dismiss() } label: {
+                                    atlasLabel(place.title,place.icon,place == .post ? Color(red:0.65,green:0.39,blue:0.32):Palette.green)
+                                }.position(atlasPoint(place.center.x,place.center.z + (place == .plaza ? -3 : 3.5),size))
+                            }
+                            Button { onForest();dismiss() } label: {
+                                atlasLabel(L("回忆森林"),"tree.fill",Color(red:0.62,green:0.40,blue:0.20))
+                            }.position(atlasPoint(12,29,size))
+                            Image(systemName:"location.north.circle.fill")
+                                .font(.system(size:17)).foregroundStyle(.white,Color(red:0.35,green:0.56,blue:0.65))
+                                .padding(3).background(.white,in:Circle())
+                                .position(atlasPoint(position.x,position.z,size)).allowsHitTesting(false)
+                                .accessibilityLabel(String(format:L("位置 %.2f, %.2f"),position.x,position.z))
+                        }.environment(\.layoutDirection,.leftToRight)
+                    }.frame(height:530).clipShape(RoundedRectangle(cornerRadius:26))
                     NavigationLink { ParkDirectoryView(park:park) { index in onMonument(index);dismiss() } } label: {
-                        Label(L("共享纪念园 · 查找伙伴与碑位"),systemImage:"leaf").frame(maxWidth:.infinity).padding(20).background(Palette.green,in:RoundedRectangle(cornerRadius:22)).foregroundStyle(.white)
+                        Label(L("共享纪念园 · 查找伙伴与碑位"),systemImage:"magnifyingglass").font(.subheadline).padding(16).frame(maxWidth:.infinity).background(.white,in:RoundedRectangle(cornerRadius:18))
                     }
-                }.padding(20)
+                }.padding(18)
             }.background(Palette.cream).navigationTitle(L("小镇导览")).navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement:.confirmationAction) { Button(L("返回小镇")) { dismiss() } } }
         }.tint(Palette.green)
+    }
+    private func atlasLabel(_ title:String,_ icon:String,_ color:Color)->some View {
+        VStack(spacing:7) {
+            Image(systemName:icon).font(.system(size:17,weight:.medium))
+                .frame(width:38,height:38).background(.white,in:Circle())
+                .overlay(Circle().stroke(color.opacity(0.12),lineWidth:1))
+                .shadow(color:color.opacity(0.08),radius:5,y:2)
+            Text(title).font(.system(size:11,weight:.medium)).multilineTextAlignment(.center)
+                .lineLimit(3).minimumScaleFactor(0.85)
+                .padding(.horizontal,4).padding(.vertical,3)
+                .background(Color(red:0.97,green:0.97,blue:0.94).opacity(0.92),in:RoundedRectangle(cornerRadius:6))
+        }.foregroundStyle(color).frame(width:84).contentShape(Rectangle())
+    }
+}
+
+private func atlasPoint(_ x:Float,_ z:Float,_ size:CGSize)->CGPoint {
+    let vertical = z <= 10 ? (CGFloat(z)+22)/32*0.43 : 0.43+(CGFloat(z)-10)/24*0.57
+    return CGPoint(x:(CGFloat(x)+21)/42*size.width,y:vertical*size.height)
+}
+
+/// Static vector artwork uses the same world coordinates as the walkable town.
+private struct TownAtlasArtwork: View {
+    var body:some View {
+        Canvas { ctx,size in
+            func point(_ x:Float,_ z:Float)->CGPoint { atlasPoint(x,z,size) }
+            func area(_ x:Float,_ z:Float,_ w:Float,_ h:Float)->CGRect {
+                let a=point(x-w/2,z-h/2),b=point(x+w/2,z+h/2)
+                return CGRect(x:a.x,y:a.y,width:b.x-a.x,height:b.y-a.y)
+            }
+            func block(_ x:Float,_ z:Float,_ w:Float,_ h:Float,_ color:Color,_ radius:CGFloat=8) {
+                ctx.fill(Path(roundedRect:area(x,z,w,h),cornerRadius:radius),with:.color(color))
+            }
+            func road(_ nodes:[SIMD2<Float>],_ width:CGFloat) {
+                var path=Path()
+                for (i,n) in nodes.enumerated() {
+                    if i==0 { path.move(to:point(n.x,n.y)) } else { path.addLine(to:point(n.x,n.y)) }
+                }
+                ctx.stroke(path,with:.color(Color(red:0.87,green:0.88,blue:0.83)),style:StrokeStyle(lineWidth:width+1.5,lineCap:.round,lineJoin:.round))
+                ctx.stroke(path,with:.color(.white.opacity(0.95)),style:StrokeStyle(lineWidth:width,lineCap:.round,lineJoin:.round))
+            }
+            func oval(_ x:Float,_ z:Float,_ w:Float,_ h:Float,_ color:Color) {
+                ctx.fill(Path(ellipseIn:area(x,z,w,h)),with:.color(color))
+            }
+            func line(_ a:SIMD2<Float>,_ b:SIMD2<Float>,_ color:Color,_ width:CGFloat=1) {
+                var p=Path();p.move(to:point(a.x,a.y));p.addLine(to:point(b.x,b.y))
+                ctx.stroke(p,with:.color(color),style:StrokeStyle(lineWidth:width,lineCap:.round))
+            }
+            func tree(_ x:Float,_ z:Float,_ gold:Bool=false) {
+                oval(x+0.4,z+0.9,3.4,1.5,.black.opacity(0.05))
+                line([x,z],[x,z+1.2],Color(red:0.58,green:0.45,blue:0.31),2)
+                let leaf=gold ? Color(red:0.78,green:0.65,blue:0.39):Color(red:0.57,green:0.70,blue:0.52)
+                oval(x-0.7,z,2.3,2.1,leaf)
+                oval(x+0.7,z,2.3,2.1,leaf.opacity(0.85))
+                oval(x,z-0.8,2.7,2.4,gold ? Color(red:0.86,green:0.75,blue:0.48):Color(red:0.68,green:0.78,blue:0.59))
+            }
+            let grass=Color(red:0.90,green:0.93,blue:0.84)
+            ctx.fill(Path(CGRect(origin:.zero,size:size)),with:.color(Color(red:0.97,green:0.96,blue:0.92)))
+            // A continuous lawn and winding paths read as a place, not separate tiles.
+            var lawn=Path();lawn.move(to:point(-15,-19))
+            lawn.addCurve(to:point(15,-18),control1:point(-8,-23),control2:point(12,-22))
+            lawn.addCurve(to:point(17,29),control1:point(20,-3),control2:point(18,16))
+            lawn.addCurve(to:point(-15,29),control1:point(8,33),control2:point(-12,33))
+            lawn.addCurve(to:point(-15,-19),control1:point(-20,16),control2:point(-18,-8));lawn.closeSubpath()
+            ctx.fill(lawn,with:.color(grass))
+            road([[0,-18],[0,30]],11)
+            for z:Float in [-11,-3,5] { road([[-12,z],[12,z]],4) }
+            road([[-10,28],[-10,21],[0,24],[11,22],[15,26]],8)
+            road([[0,13],[11,13],[11,22]],5)
+            // Small rounded memorial stones on planted beds.
+            for x:Float in [-8,-5,5,8] {
+                for z:Float in [-15,-7,1] {
+                    oval(x,z+0.7,2.4,1.5,Color(red:0.76,green:0.83,blue:0.66))
+                    block(x,z,1.35,2.3,Color(red:0.99,green:0.98,blue:0.91),6)
+                    line([x-0.3,z+0.2],[x+0.3,z+0.2],Color(red:0.78,green:0.80,blue:0.69))
+                }
+            }
+            for place in [TownPlace.memories,.post] {
+                let c=place.center
+                let roof=place == .post ? Color(red:0.72,green:0.49,blue:0.40):Color(red:0.46,green:0.62,blue:0.54)
+                block(c.x+0.4,c.z+0.6,7.5,4.6,.black.opacity(0.06),4)
+                block(c.x,c.z+0.7,6.8,3.6,Color(red:0.99,green:0.96,blue:0.85),3)
+                var roofPath=Path();roofPath.move(to:point(c.x-4,c.z))
+                roofPath.addLine(to:point(c.x,c.z-2.8));roofPath.addLine(to:point(c.x+4,c.z));roofPath.closeSubpath()
+                ctx.fill(roofPath,with:.color(roof))
+                line([c.x-3.5,c.z],[c.x+3.5,c.z],roof.opacity(0.7),2)
+                block(c.x,c.z+1.2,1.1,2,roof,2)
+                for dx:Float in [-2,2] { block(c.x+dx,c.z+0.8,1.1,1,Color(red:0.69,green:0.82,blue:0.81),2) }
+                block(c.x+2.2,c.z-2,0.7,1.8,roof,1)
+            }
+            oval(0,18,8,6.5,Color(red:0.90,green:0.86,blue:0.75))
+            oval(0,17.8,6.4,5.2,Color(red:0.99,green:0.97,blue:0.88))
+            oval(0,17.8,5,4,Color(red:0.58,green:0.77,blue:0.79))
+            ctx.stroke(Path(ellipseIn:area(0,17.8,3.5,2.7)),with:.color(.white.opacity(0.7)),lineWidth:1)
+            oval(0,17.6,1.1,1.2,Color(red:0.99,green:0.97,blue:0.88))
+            // Short meadow fence and a bench add familiar landmarks without clutter.
+            line([8,12],[15,12],.white,2)
+            for x:Float in [8,10,12,14,15] { line([x,11.4],[x,12.7],.white,2) }
+            block(12,16,3.5,0.8,Color(red:0.67,green:0.52,blue:0.36),2)
+            line([10.6,16.4],[10.6,17.1],Color.brown.opacity(0.6),1.5)
+            line([13.4,16.4],[13.4,17.1],Color.brown.opacity(0.6),1.5)
+            for xy:SIMD2<Float> in [[-14,-17],[14,-15],[-14,-4],[14,2],[-16,12],[16,15],[-16,25]] { tree(xy.x,xy.y) }
+            for xy:SIMD2<Float> in [[10,25],[13,24],[16,26],[11,28],[15,29]] { tree(xy.x,xy.y,true) }
+            ctx.draw(Text("N ↑").font(.system(size:11,weight:.medium)).foregroundStyle(Palette.muted.opacity(0.65)),at:CGPoint(x:size.width-25,y:24))
+        }
     }
 }
 
@@ -470,7 +833,12 @@ struct TownVenueView: View {
                     }.frame(height:250).clipShape(RoundedRectangle(cornerRadius:28))
                     if place == .plaza {
                         Text(L("一座小镇，几种想念的方式")).font(.title3.weight(.semibold))
-                        ForEach(TownPlace.allCases.filter{$0 != .plaza}) { item in
+                        NavigationLink { LetterBoardView(embedded: true) } label: {
+                            Label(TownPlace.board.title, systemImage: TownPlace.board.icon)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(18).background(.white, in: RoundedRectangle(cornerRadius: 20))
+                        }
+                        ForEach(TownPlace.allCases.filter{$0 != .plaza && $0 != .board}) { item in
                             Button { travel(item) } label: { Label(item.title+" · "+item.detail,systemImage:item.icon).frame(maxWidth:.infinity,alignment:.leading).padding(18).background(.white,in:RoundedRectangle(cornerRadius:20)) }
                         }
                         Button(L("前往共享纪念园")) { controls.destination=ParkLayout.arrival(0);dismiss() }.buttonStyle(PillButton())
@@ -550,7 +918,13 @@ struct ForestMemoryView: View {
                         if target == "tree" {
                             Image(systemName:"tree.fill").font(.system(size:60,weight:.light)).foregroundStyle(Palette.green).frame(maxWidth:.infinity).padding(24)
                             Text(L("{0}的纪念树", garden.name)).font(.title2.weight(.medium))
-                            if let photo=garden.photos.first { PhotoImage(photo:photo).frame(maxWidth:.infinity).frame(height:260).background(.white,in:RoundedRectangle(cornerRadius:24)) }
+                            if let photo = garden.photos.first {
+                                RoundedRectangle(cornerRadius: 24)
+                                    .fill(.white)
+                                    .frame(height: 260)
+                                    .overlay { PhotoImage(photo: photo, contentMode: .fill) }
+                                    .clipShape(RoundedRectangle(cornerRadius: 24))
+                            }
                             Text(garden.story.isEmpty ? L("这里留着一个位置，收藏你们一起走过的日子。") : garden.story).lineSpacing(7)
                             if let birthday=garden.birthday { LabeledContent(L("生日")) { Text(birthday,style:.date) } }
                             if let date=garden.memorialDate { LabeledContent(L("纪念日")) { Text(date,style:.date) } }

@@ -148,7 +148,7 @@ struct GardenSceneView: UIViewRepresentable {
             box(frame, at: [0,0.45,0], size: [0.12,0.9,0.12], color: wood)
             box(frame, at: [0,1.1,0], size: [1.04,0.86,0.12], color: wood)
             let surface = box(frame, at: [0,1.1,0.07], size: [0.89,0.71,0.015], color: UIColor(red: 0.98, green: 0.95, blue: 0.85, alpha: 1))
-            if let photo, let data = Data(base64Encoded: photo.imageBase64), let image = UIImage(data: data) {
+            if let data = photo?.imageData, let image = UIImage(data: data) {
                 let format = UIGraphicsImageRendererFormat(); format.scale = 1
                 let cropped = UIGraphicsImageRenderer(size: CGSize(width: 500, height: 400), format: format).image { _ in
                     let ratio = max(500/image.size.width,400/image.size.height)

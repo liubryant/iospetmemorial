@@ -2,7 +2,7 @@ import SwiftUI
 import WebKit
 
 enum LegalPolicy {
-    static let version = "2026-11-24"
+    static let version = "2026-11-28-3"
     static let key = "legalConsentVersion"
     enum Document: String, Identifiable {
         case agreement, privacy
@@ -45,7 +45,7 @@ struct LegalGateView: View {
                                         Image(systemName:"pawprint.fill").font(.system(size:32)).foregroundStyle(Palette.green)
                                             .frame(width:62,height:62).background(Palette.green.opacity(0.08),in:RoundedRectangle(cornerRadius:20))
                                         Text(L("用户协议与隐私保护")).font(.title3.bold()).foregroundStyle(Palette.ink).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85)
-                                        Text(L("欢迎来到宠物纪念馆")).font(.subheadline).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+                                        Text(L("欢迎来到爪印花园")).font(.subheadline).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
                                     }
                                     ScrollView {
                                         VStack(alignment:.leading,spacing:14) {

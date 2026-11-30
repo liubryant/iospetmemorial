@@ -1,5 +1,20 @@
 import SwiftUI
 
+struct PhotoReview: Decodable {
+    let status: String
+    let reason: String?
+    let photo: String?
+
+    var message: String {
+        switch status {
+        case "pending": return L("图片待审核，通过后才会显示。")
+        case "approved": return L("图片已通过审核")
+        case "rejected": return L("图片未通过审核。{0}", reason ?? "")
+        default: return L("还没有提交审核的图片")
+        }
+    }
+}
+
 struct PublicMonument: Decodable, Identifiable {
     let index: Int
     let name: String
@@ -9,6 +24,7 @@ struct PublicMonument: Decodable, Identifiable {
     var publicId: String?
     var flowers: Int?
     var candles: Int?
+    var photoReview: PhotoReview?
     var id: Int { index }
     var memoryPhoto: MemoryPhoto? { photo.isEmpty ? nil : MemoryPhoto(id:"public-\(index)-\(photo.hashValue)",imageBase64:photo,caption:name) }
 }
@@ -28,17 +44,7 @@ struct ParkClient {
         return data
     }
     static func publication(_ garden: MemorialGarden, index: Int) throws -> Data {
-        var photo = ""
-        if let first=garden.photos.first, let bytes=Data(base64Encoded:first.imageBase64), let image=UIImage(data:bytes) {
-            let ratio=min(1,320/max(image.size.width,image.size.height))
-            let size=CGSize(width:image.size.width*ratio,height:image.size.height*ratio)
-            let format=UIGraphicsImageRendererFormat(); format.scale=1
-            let thumbnail=UIGraphicsImageRenderer(size:size,format:format).image { _ in image.draw(in:CGRect(origin:.zero,size:size)) }
-            for quality in [0.7,0.5,0.3,0.1] {
-                if let data=thumbnail.jpegData(compressionQuality:quality), data.count<=45000 { photo=data.base64EncodedString(); break }
-            }
-            guard !photo.isEmpty else { throw MemorialError(message:L("公开照片过大，请换一张图片")) }
-        }
+        let photo = try garden.photos.first?.uploadCopy().imageBase64 ?? ""
         return try JSONSerialization.data(withJSONObject:["index":index,"name":garden.name,"story":garden.story,"photo":photo])
     }
 }

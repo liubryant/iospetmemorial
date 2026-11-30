@@ -16,6 +16,8 @@
 		3BD810EEC0ABD134D99E2BBD /* PetMemorialTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 185F3783A64CF76746B2EB0C /* PetMemorialTests.swift */; };
 		3D78A6E680A7A65516CA76FE /* MemoryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA7E65134FF82DAAB5F3500D /* MemoryViews.swift */; };
 		405A009B14020397930CC369 /* LegalConsent.swift in Sources */ = {isa = PBXBuildFile; fileRef = C60D87F54D8FDA901B28B2D4 /* LegalConsent.swift */; };
+		9D22188C12A94BC5A231274B /* PlazaAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 824A2EA170A54B99882E6401 /* PlazaAudio.swift */; };
+		CD5D678845F0448AABB50DB1 /* PlazaSounds in Resources */ = {isa = PBXBuildFile; fileRef = 39CA8B345D894C58B56E9219 /* PlazaSounds */; };
 		459962A3ACC9E6BF51613555 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = E164E5031BBB443B5F56E9C5 /* Localizable.xcstrings */; };
 		5866FFEE5554B6948B704381 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AA97AE2B041FDD264194BC2 /* Localization.swift */; };
 		6648E581054C6B29FC6BE9E4 /* UMDevicePrivacy.bundle in Resources */ = {isa = PBXBuildFile; fileRef = 9C3455225FE8E35E728CB04E /* UMDevicePrivacy.bundle */; };
@@ -81,6 +83,8 @@
 		8BC70E182115F60DFA6FE1D3 /* Pods-PetMemorial.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-PetMemorial.release.xcconfig"; path = "Target Support Files/Pods-PetMemorial/Pods-PetMemorial.release.xcconfig"; sourceTree = "<group>"; };
 		8E4BCB61E06EA71597145304 /* Pods-PetMemorialUITests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-PetMemorialUITests.release.xcconfig"; path = "Target Support Files/Pods-PetMemorialUITests/Pods-PetMemorialUITests.release.xcconfig"; sourceTree = "<group>"; };
 		98E9CF0220DDF445489550F1 /* Legal */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; name = Legal; path = Resources/Legal; sourceTree = "<group>"; };
+		824A2EA170A54B99882E6401 /* PlazaAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlazaAudio.swift; sourceTree = "<group>"; };
+		39CA8B345D894C58B56E9219 /* PlazaSounds */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PlazaSounds; path = Resources/PlazaSounds; sourceTree = "<group>"; };
 		9C3455225FE8E35E728CB04E /* UMDevicePrivacy.bundle */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = "wrapper.plug-in"; name = UMDevicePrivacy.bundle; path = Resources/UMDevicePrivacy.bundle; sourceTree = "<group>"; };
 		A688EFAD3805E50927B34E85 /* PetMemorialUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PetMemorialUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A9D0B1E08B05ACC4A0CA355E /* ParkStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ParkStore.swift; sourceTree = "<group>"; };
@@ -222,6 +226,8 @@
 				9C3455225FE8E35E728CB04E /* UMDevicePrivacy.bundle */,
 				C60D87F54D8FDA901B28B2D4 /* LegalConsent.swift */,
 				98E9CF0220DDF445489550F1 /* Legal */,
+				824A2EA170A54B99882E6401 /* PlazaAudio.swift */,
+				39CA8B345D894C58B56E9219 /* PlazaSounds */,
 				0B2A765757FFE1508A0E4E71 /* Localization */,
 			);
 			name = PetMemorial;
@@ -364,6 +370,7 @@
 				C8F26B9EDE1F79BBE059D0D9 /* UMCommonPrivacy.bundle in Resources */,
 				6648E581054C6B29FC6BE9E4 /* UMDevicePrivacy.bundle in Resources */,
 				B274518E723E59E949947BAF /* Legal in Resources */,
+				CD5D678845F0448AABB50DB1 /* PlazaSounds in Resources */,
 				459962A3ACC9E6BF51613555 /* Localizable.xcstrings in Resources */,
 				9232B9BE29E355A6ED03E27A /* InfoPlist.xcstrings in Resources */,
 			);
@@ -467,6 +474,7 @@
 				FEA000000000000000000002 /* CommunityViews.swift in Sources */,
 				392D74A088C45DB785F186E0 /* AppAnalytics.swift in Sources */,
 				405A009B14020397930CC369 /* LegalConsent.swift in Sources */,
+				9D22188C12A94BC5A231274B /* PlazaAudio.swift in Sources */,
 				5866FFEE5554B6948B704381 /* Localization.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -595,7 +603,7 @@
 				DEVELOPMENT_TEAM = MF7G4UB9D9;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "宠物纪念馆";
+				INFOPLIST_KEY_CFBundleDisplayName = "爪印花园";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -702,7 +710,7 @@
 				DEVELOPMENT_TEAM = MF7G4UB9D9;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "宠物纪念馆";
+				INFOPLIST_KEY_CFBundleDisplayName = "爪印花园";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
