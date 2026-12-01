@@ -1,65 +1,77 @@
 {
-  "sourceLanguage": "zh-Hans",
-  "strings": {
-    "CFBundleDisplayName": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "爪印花园"
+  "sourceLanguage" : "zh-Hans",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ذكرى أليفي"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pet Memorial"
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiergedenken"
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ペットメモリアル"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pet Memorial"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tiergedenken"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memorial de mascotas"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mémorial animalier"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mémorial animalier"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Memorial de mascotas"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ペットメモリアル"
           }
         },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "爪印花園"
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "반려동물 추모관"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "반려동물 추모관"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "爪印花园"
           }
         },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ذكرى أليفي"
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "爪印花園"
+          }
+        }
+      }
+    },
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "PetMemorial"
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }
