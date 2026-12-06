@@ -1,5 +1,32 @@
 import XCTest
 final class PetMemorialUITests: XCTestCase {
+    func testLoginAndCodeRequestPromptForUncheckedConsent() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-disableAnalyticsSDK", "-testLegalAccepted", "-accountCodeDeadline", "0"]
+        app.launch()
+        let settings = app.tabBars.buttons["我的"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 8))
+        settings.tap()
+        let login = app.buttons["openLogin"]
+        XCTAssertTrue(login.waitForExistence(timeout: 5))
+        login.tap()
+
+        let reminder = app.alerts["用户协议与隐私保护"]
+        let message = "请先阅读并勾选同意《用户协议》和《隐私政策》。"
+        let sendCode = app.buttons["loginSendCode"]
+        XCTAssertTrue(sendCode.waitForExistence(timeout: 5))
+        sendCode.tap()
+        XCTAssertTrue(reminder.staticTexts[message].waitForExistence(timeout: 3))
+        reminder.buttons["知道了"].tap()
+
+        let submit = app.buttons["loginSubmit"]
+        if !submit.isHittable { app.swipeUp() }
+        submit.tap()
+        XCTAssertTrue(reminder.staticTexts[message].waitForExistence(timeout: 3))
+        reminder.buttons["知道了"].tap()
+        XCTAssertTrue(app.textFields["loginPhone"].exists)
+    }
+
     func testFirstLaunchLegalConsentAndOfflinePreview() {
         let app=XCUIApplication()
         app.launchArguments=["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-disableAnalyticsSDK", "-testAnalyticsUnreviewed", "-testLegalUnreviewed"]

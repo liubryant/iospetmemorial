@@ -355,6 +355,30 @@ struct GardenEditor: View {
         store.setGarden(garden); dismiss()
     }
 }
+enum PlazaReviewPolicy {
+    private static let requiredVisitDays = 3
+    private static let cooldownSeconds: TimeInterval = 90 * 24 * 60 * 60
+    private static let lastRequestKey = "plazaReview.lastRequestDate"
+
+    static func recordVisit(gardenID: String, now: Date = .now, calendar: Calendar = .current,
+                            defaults: UserDefaults = .standard) -> Bool {
+        let lastVisitKey = "plazaReview.lastVisitDay.\(gardenID)"
+        let visitCountKey = "plazaReview.visitDays.\(gardenID)"
+        let day = calendar.startOfDay(for: now)
+        if let previous = defaults.object(forKey: lastVisitKey) as? Date,
+           calendar.isDate(previous, inSameDayAs: now) || previous >= day { return false }
+        defaults.set(day, forKey: lastVisitKey)
+
+        let count = min(requiredVisitDays, max(0, defaults.integer(forKey: visitCountKey)) + 1)
+        defaults.set(count, forKey: visitCountKey)
+        guard count == requiredVisitDays else { return false }
+        if let last = defaults.object(forKey: lastRequestKey) as? Date,
+           now.timeIntervalSince(last) < cooldownSeconds { return false }
+        defaults.set(now, forKey: lastRequestKey)
+        return true
+    }
+}
+
 struct ImmersiveGarden: View {
     @AppStorage("parkAvatarStyle") private var avatarStyle = "classic"
     @AppStorage("plazaSoundSelection") private var plazaSoundID = PlazaSound.defaultSound.rawValue
@@ -369,16 +393,13 @@ struct ImmersiveGarden: View {
     @State private var switching = false
     @State private var boardAvatars: [Data] = []
     @State private var boardRefresh = 0
-    @State private var plazaReviewPending = false
 
-    private var isInPlaza: Bool {
-        !controls.forest && !switching
-    }
-
-    private var canRequestPlazaReview: Bool {
-        plazaReviewPending && isInPlaza && !controls.forestRequested && scenePhase == .active
-            && !showMap && controls.selected == nil && controls.venue == nil
-            && park.error == nil && !plazaAudio.showFailure && store.garden != nil
+    private var plazaReviewGardenID: String? {
+        guard !controls.forest, !controls.forestRequested, !switching, scenePhase == .active,
+              !showMap, controls.selected == nil, controls.venue == nil, controls.forestDetail == nil,
+              !controls.autoWalk, !controls.resting, !controls.petSitting, controls.petMessage == nil,
+              park.loaded, !park.busy, park.error == nil, !plazaAudio.showFailure else { return nil }
+        return store.garden?.id
     }
     private var plazaSound: PlazaSound? {
         guard !plazaSoundID.isEmpty else { return nil }
@@ -540,15 +561,12 @@ struct ImmersiveGarden: View {
             }
             .onChange(of:showMap) { _, _ in syncActivity() }
             .onDisappear { controls.active = false; controls.movement = .zero; plazaAudio.stop() }
-            .onChange(of: isInPlaza, initial: true) { _, inPlaza in
-                recordPlazaVisit(inPlaza)
-            }
-            .task(id: canRequestPlazaReview) {
-                guard canRequestPlazaReview else { return }
-                do { try await Task.sleep(for: .seconds(1.5)) } catch { return }
-                guard !Task.isCancelled, canRequestPlazaReview else { return }
-                plazaReviewPending = false
-                requestPlazaReviewIfWithinDailyLimit()
+            .task(id: plazaReviewGardenID) {
+                guard let gardenID = plazaReviewGardenID else { return }
+                do { try await Task.sleep(for: .seconds(20)) } catch { return }
+                guard !Task.isCancelled, plazaReviewGardenID == gardenID,
+                      controls.movement == .zero, controls.destination == nil else { return }
+                if PlazaReviewPolicy.recordVisit(gardenID: gardenID) { requestReview() }
             }
             .task(id: "\(plazaSoundID):\(isPlazaAudible)") {
                 plazaAudio.update(sound: plazaSound, shouldPlay: isPlazaAudible)
@@ -571,34 +589,6 @@ struct ImmersiveGarden: View {
                 Button(L("知道了"), role: .cancel) {}
             } message: { Text(L("声音暂时无法播放，请稍后重试。")) }
     }
-    private func recordPlazaVisit(_ inPlaza: Bool) {
-        plazaReviewPending = false
-        guard inPlaza, let garden = store.garden else { return }
-
-        let defaults = UserDefaults.standard
-        let key = "plazaReview.firstVisit.\(garden.id)"
-        if defaults.bool(forKey: key) {
-            plazaReviewPending = true
-        } else {
-            defaults.set(true, forKey: key)
-        }
-    }
-
-    private func requestPlazaReviewIfWithinDailyLimit() {
-        let defaults = UserDefaults.standard
-        let dayKey = "plazaReview.lastRequestDate"
-        let countKey = "plazaReview.dailyRequestCount"
-        let now = Date()
-        let lastRequest = defaults.object(forKey: dayKey) as? Date ?? .distantPast
-        let count = Calendar.current.isDate(lastRequest, inSameDayAs: now)
-            ? defaults.integer(forKey: countKey) : 0
-        guard count < 2 else { return }
-
-        defaults.set(now, forKey: dayKey)
-        defaults.set(count + 1, forKey: countKey)
-        requestReview()
-    }
-
     private func syncActivity() {
         controls.active = scenePhase == .active && controls.selected == nil && controls.venue == nil && controls.forestDetail == nil && !showMap && !switching
         controls.movement = .zero

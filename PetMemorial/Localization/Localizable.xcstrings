@@ -1,6 +1,773 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "请先阅读并勾选同意《用户协议》和《隐私政策》。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اقرأ شروط الاستخدام وسياسة الخصوصية، ثم ضع علامة في مربع الموافقة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lies die Nutzungsbedingungen und die Datenschutzerklärung und setze dann das Häkchen zur Zustimmung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please read the Terms of Use and Privacy Policy, then check the box to agree."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lee las condiciones de uso y la política de privacidad. Después, marca la casilla para aceptarlas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisez les conditions d’utilisation et la politique de confidentialité, puis cochez la case pour accepter."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "利用規約とプライバシーポリシーを読み、同意欄にチェックを入れてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이용 약관과 개인정보 처리방침을 읽고 동의란에 체크해 주세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先阅读并勾选同意《用户协议》和《隐私政策》。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先閱讀並勾選同意《用戶協議》和《私隱政策》。"
+          }
+        }
+      }
+    },
+    "注销账号" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حذف الحساب"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto löschen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar cuenta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le compte"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントを削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정 삭제"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注销账号"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "註銷帳號"
+          }
+        }
+      }
+    },
+    "确认注销" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تأكيد الحذف"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen bestätigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm deletion"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar eliminación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmer la suppression"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除を確定"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삭제 확인"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认注销"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認註銷"
+          }
+        }
+      }
+    },
+    "确认永久注销账号？" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هل تريد حذف حسابك نهائيًا؟"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto dauerhaft löschen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permanently delete your account?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar tu cuenta de forma permanente?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer définitivement votre compte ?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントを完全に削除しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정을 영구 삭제할까요?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认永久注销账号？"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確定永久註銷帳號？"
+          }
+        }
+      }
+    },
+    "注销无法撤销。请确认你已保存需要保留的照片和信件。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يمكن التراجع عن هذا الإجراء. احفظ أولًا الصور والرسائل التي تريد الاحتفاظ بها."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das lässt sich nicht rückgängig machen. Sichere zuerst die Fotos und Briefe, die du behalten möchtest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This cannot be undone. Make sure you have saved any photos and letters you want to keep."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta acción es irreversible. Guarda primero las fotos y cartas que quieras conservar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette action est irréversible. Enregistrez d’abord les photos et les lettres que vous souhaitez conserver."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この操作は取り消せません。残しておきたい写真や手紙は先に保存してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 작업은 되돌릴 수 없습니다. 보관할 사진과 편지를 먼저 저장하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注销无法撤销。请确认你已保存需要保留的照片和信件。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "註銷無法撤銷。請先儲存你想保留的相片和信件。"
+          }
+        }
+      }
+    },
+    "账号已注销" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم حذف الحساب"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto gelöscht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account deleted"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta eliminada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compte supprimé"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントを削除しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정이 삭제되었습니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "账号已注销"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帳號已註銷"
+          }
+        }
+      }
+    },
+    "重试本机清理" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إعادة محاولة تنظيف الجهاز"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerätedaten erneut löschen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry device cleanup"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reintentar limpieza del dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayer le nettoyage local"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端末のデータ削除を再試行"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기기 데이터 정리 다시 시도"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试本机清理"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重試清除本機資料"
+          }
+        }
+      }
+    },
+    "账号已注销，本机清理未完成，请解锁设备后重试。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم حذف حسابك. افتح قفل الجهاز وأعد محاولة حذف البيانات المحلية."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Konto wurde gelöscht. Entsperre das Gerät und versuche erneut, die lokalen Daten zu löschen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account was deleted. Unlock this device and retry removing its local data."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cuenta se ha eliminado. Desbloquea este dispositivo y vuelve a intentar borrar los datos locales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le compte a été supprimé. Déverrouillez cet appareil et réessayez de supprimer les données locales."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントは削除済みです。端末のロックを解除して、端末のデータ削除を再試行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정이 삭제되었습니다. 기기 잠금을 해제한 뒤 로컬 데이터 삭제를 다시 시도하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "账号已注销，本机清理未完成，请解锁设备后重试。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帳號已註銷。請解鎖裝置後重試清除本機資料。"
+          }
+        }
+      }
+    },
+    "注销请求无效，请重试" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "طلب الحذف غير صالح. حاول مرة أخرى."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ungültige Löschanfrage. Versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid deletion request. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitud de eliminación no válida. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demande de suppression invalide. Réessayez."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除リクエストが無効です。再試行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "유효하지 않은 삭제 요청입니다. 다시 시도하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注销请求无效，请重试"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "註銷要求無效，請重試。"
+          }
+        }
+      }
+    },
+    "注销暂未完成，请稍后重新获取验证码再试" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يكتمل الحذف. اطلب رمزًا جديدًا وحاول مرة أخرى."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Löschung ist noch nicht abgeschlossen. Fordere einen neuen Code an und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deletion is incomplete. Request a new code and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La eliminación no se ha completado. Solicita otro código e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La suppression est incomplète. Demandez un nouveau code et réessayez."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除は完了していません。新しい確認コードを取得して再試行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삭제가 완료되지 않았습니다. 새 인증 코드를 받아 다시 시도하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注销暂未完成，请稍后重新获取验证码再试"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "註銷尚未完成。請重新取得驗證碼後再試。"
+          }
+        }
+      }
+    },
+    "账号不存在或已变更，请重新登录" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحساب غير موجود أو تغيّر. سجّل الدخول مجددًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Konto existiert nicht mehr oder wurde geändert. Melde dich erneut an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The account no longer exists or has changed. Sign in again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cuenta ya no existe o ha cambiado. Vuelve a iniciar sesión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le compte n’existe plus ou a changé. Reconnectez-vous."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントが存在しないか変更されています。再度ログインしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정이 없거나 변경되었습니다. 다시 로그인하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "账号不存在或已变更，请重新登录"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帳號不存在或已變更，請重新登入。"
+          }
+        }
+      }
+    },
+    "注销后，共用手机号账号将永久失效。爪印花园的云备份、照片、信件、公开纪念碑、投稿和本机账号资料将删除。使用同一账号登录的其他应用也会退出。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يؤدي حذف حساب الهاتف المشترك إلى حذف النسخ الاحتياطية والصور والرسائل والنُصب العامة والمشاركات وبيانات الحساب المحلية في Pawprint Garden. ولن تتمكن من استخدام الحساب المشترك في التطبيقات الأخرى."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Löschen deines gemeinsamen Kontos werden Cloud-Sicherungen, Fotos, Briefe, öffentliche Gedenkstätten, Beiträge und lokale Kontodaten in Pawprint Garden gelöscht. Der Zugriff auf das gemeinsame Konto in anderen Apps endet ebenfalls."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleting your shared phone account removes cloud backups, photos, letters, public memorials, submissions, and local account data in Pawprint Garden. You will also lose access to the shared account in other apps."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al eliminar tu cuenta compartida se borrarán las copias en la nube, fotos, cartas, memoriales públicos, publicaciones y datos locales de Pawprint Garden. También perderás acceso a la cuenta en otras apps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La suppression de votre compte partagé efface les sauvegardes, photos, lettres, mémoriaux publics, contributions et données locales du compte dans Pawprint Garden. Vous perdrez aussi l’accès au compte partagé dans les autres apps."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共通の電話番号アカウントを削除すると、Pawprint Garden のクラウドバックアップ、写真、手紙、公開記念碑、投稿、端末内のアカウントデータが削除されます。他のアプリでも共通アカウントは使えなくなります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공유 전화번호 계정을 삭제하면 Pawprint Garden의 클라우드 백업, 사진, 편지, 공개 추모 공간, 게시물과 로컬 계정 데이터가 삭제됩니다. 다른 앱에서도 공유 계정을 사용할 수 없습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注销后，共用手机号账号将永久失效。爪印花园的云备份、照片、信件、公开纪念碑、投稿和本机账号资料将删除。使用同一账号登录的其他应用也会退出。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "註銷後，共用手機號碼帳號將永久失效。爪印花園的雲端備份、相片、信件、公開紀念碑、投稿和本機帳號資料將刪除。其他應用程式也無法再使用這個共用帳號。"
+          }
+        }
+      }
+    },
+    "注销账号请前往“我的 → 账号管理 → 注销账号”，其他数据权益请求可通过该邮箱联系。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لحذف حسابك، انتقل إلى أنا ← إدارة الحساب ← حذف الحساب. استخدم البريد الإلكتروني لطلبات حقوق البيانات الأخرى."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gehe zum Löschen des Kontos zu „Ich → Kontoverwaltung → Konto löschen“. Andere Datenschutzanfragen kannst du per E‑Mail stellen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To delete your account, go to Me → Account management → Delete account. Use the email address for other data rights requests."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para eliminar la cuenta, ve a Yo → Gestión de cuenta → Eliminar cuenta. Usa el correo para otras solicitudes de privacidad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour supprimer le compte, ouvrez Moi → Gestion du compte → Supprimer le compte. Pour les autres demandes, contactez-nous par e-mail."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントを削除するには「マイページ → アカウント管理 → アカウントを削除」に進んでください。その他のデータに関する請求はメールで受け付けます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정을 삭제하려면 나 → 계정 관리 → 계정 삭제로 이동하세요. 기타 데이터 권리 요청은 이메일로 문의하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注销账号请前往“我的 → 账号管理 → 注销账号”，其他数据权益请求可通过该邮箱联系。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要註銷帳號，請前往「我的 → 帳號管理 → 註銷帳號」。其他資料權益要求請電郵聯絡。"
+          }
+        }
+      }
+    },
     " · 我的伙伴" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1082,61 +1849,61 @@
     "PAWS & MEMORIES" : {
 
     },
-    "SDK 名称：友盟移动统计 SDK（UMCommon / UMDevice）。服务提供方：友盟同欣（北京）科技有限公司。用途：统计应用启动、活跃情况与功能使用次数。仅在你选择同意后初始化；处理设备标识（如 IDFV）、设备型号、系统与应用版本、网络信息（包括 IP 地址、网络状态）及使用事件。本次不接入广告追踪，不申请定位权限。自定义事件只含固定功能名称，不提交宠物资料、照片、信件、手机号、账号 ID 或登录令牌。可在“我的 → 使用统计”中关闭统计；已上传数据如需查询或删除，可通过友盟隐私政策中的联系渠道申请处理。" : {
+    "SDK 名称：友盟移动统计 SDK（UMCommon / UMDevice）。服务提供方：友盟同欣（北京）科技有限公司。用途：统计应用启动、活跃情况与功能使用次数。仅在你选择同意后初始化；处理设备标识（如 IDFV）、设备型号、系统与应用版本、网络信息（包括 IP 地址、网络状态）及使用事件。本次不接入广告追踪，不申请定位权限。自定义事件只含固定功能名称，不提交宠物资料、照片、信件、手机号、账号 ID 或登录令牌。可在“我的 → 隐私与使用说明 → 使用统计”中关闭统计；已上传数据如需查询或删除，可通过友盟隐私政策中的联系渠道申请处理。" : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اسم SDK: Umeng Mobile Statistics SDK (UMCommon / UMDevice). مزود الخدمة: شركة Umeng Tongxin (Beijing) Technology Co., Ltd. الغرض: حساب أوقات بدء تشغيل التطبيق والنشاط واستخدام الوظيفة. لا تتم التهيئة إلا بعد اختيار الموافقة؛ معالجة تعريف الجهاز (مثل IDFV)، وطراز الجهاز، وإصدار النظام والتطبيق، ومعلومات الشبكة (بما في ذلك عنوان IP، وحالة الشبكة) وأحداث الاستخدام. هذه المرة، لن يكون هناك إمكانية الوصول إلى تتبع الإعلانات ولا يوجد طلب للحصول على أذونات تحديد المواقع. تحتوي الأحداث المخصصة فقط على أسماء وظائف ثابتة ولا ترسل معلومات الحيوانات الأليفة أو الصور أو الرسائل أو أرقام الهواتف المحمولة أو معرفات الحساب أو رموز تسجيل الدخول. يمكن إيقاف تشغيل الإحصائيات في \"My → Use Statistics\"؛ إذا كانت البيانات التي تم تحميلها تحتاج إلى الاستعلام عنها أو حذفها، فيمكنك التقدم بطلب للمعالجة من خلال قنوات الاتصال في سياسة الخصوصية الخاصة بـ Umeng."
+            "value" : "اسم SDK: Umeng Mobile Statistics SDK (UMCommon / UMDevice). مزود الخدمة: شركة Umeng Tongxin (Beijing) Technology Co., Ltd. الغرض: حساب أوقات بدء تشغيل التطبيق والنشاط واستخدام الوظيفة. لا تتم التهيئة إلا بعد اختيار الموافقة؛ معالجة تعريف الجهاز (مثل IDFV)، وطراز الجهاز، وإصدار النظام والتطبيق، ومعلومات الشبكة (بما في ذلك عنوان IP، وحالة الشبكة) وأحداث الاستخدام. هذه المرة، لن يكون هناك إمكانية الوصول إلى تتبع الإعلانات ولا يوجد طلب للحصول على أذونات تحديد المواقع. تحتوي الأحداث المخصصة فقط على أسماء وظائف ثابتة ولا ترسل معلومات الحيوانات الأليفة أو الصور أو الرسائل أو أرقام الهواتف المحمولة أو معرفات الحساب أو رموز تسجيل الدخول. يمكن إيقاف تشغيل الإحصائيات في \"أنا ← الخصوصية والاستخدام ← إحصاءات الاستخدام\"؛ إذا كانت البيانات التي تم تحميلها تحتاج إلى الاستعلام عنها أو حذفها، فيمكنك التقدم بطلب للمعالجة من خلال قنوات الاتصال في سياسة الخصوصية الخاصة بـ Umeng."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SDK-Name: Umeng Mobile Statistics SDK (UMCommon / UMDevice). Dienstanbieter: Umeng Tongxin (Beijing) Technology Co., Ltd. Zweck: Zählen der Anwendungsstart-, Aktivitäts- und Funktionsnutzungszeiten. Führen Sie die Initialisierung erst durch, nachdem Sie zugestimmt haben. Prozessgeräteidentifikation (z. B. IDFV), Gerätemodell, System- und Anwendungsversion, Netzwerkinformationen (einschließlich IP-Adresse, Netzwerkstatus) und Nutzungsereignisse. Dieses Mal wird es keinen Zugriff auf das Anzeigen-Tracking und keine Beantragung von Positionierungsberechtigungen geben. Benutzerdefinierte Ereignisse enthalten nur feste Funktionsnamen und übermitteln keine Haustierinformationen, Fotos, Briefe, Mobiltelefonnummern, Konto-IDs oder Anmeldetokens. Statistiken können unter „Meine → Nutzungsstatistiken“ deaktiviert werden; Wenn die hochgeladenen Daten abgefragt oder gelöscht werden müssen, können Sie die Verarbeitung über die Kontaktkanäle in der Datenschutzerklärung von Umeng beantragen."
+            "value" : "SDK-Name: Umeng Mobile Statistics SDK (UMCommon / UMDevice). Dienstanbieter: Umeng Tongxin (Beijing) Technology Co., Ltd. Zweck: Zählen der Anwendungsstart-, Aktivitäts- und Funktionsnutzungszeiten. Führen Sie die Initialisierung erst durch, nachdem Sie zugestimmt haben. Prozessgeräteidentifikation (z. B. IDFV), Gerätemodell, System- und Anwendungsversion, Netzwerkinformationen (einschließlich IP-Adresse, Netzwerkstatus) und Nutzungsereignisse. Dieses Mal wird es keinen Zugriff auf das Anzeigen-Tracking und keine Beantragung von Positionierungsberechtigungen geben. Benutzerdefinierte Ereignisse enthalten nur feste Funktionsnamen und übermitteln keine Haustierinformationen, Fotos, Briefe, Mobiltelefonnummern, Konto-IDs oder Anmeldetokens. Statistiken können unter „Ich → Datenschutz und Nutzung → Nutzungsstatistik“ deaktiviert werden; Wenn die hochgeladenen Daten abgefragt oder gelöscht werden müssen, können Sie die Verarbeitung über die Kontaktkanäle in der Datenschutzerklärung von Umeng beantragen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SDK name: Umeng Mobile Statistics SDK (UMCommon / UMDevice). Service provider: Umeng Tongxin (Beijing) Technology Co., Ltd. Purpose: To count application startup, activity and function usage times. Only initialize after you choose to agree; process device identification (such as IDFV), device model, system and application version, network information (including IP address, network status) and usage events. This time, there will be no access to ad tracking and no application for positioning permissions. Custom events only contain fixed function names and do not submit pet information, photos, letters, mobile phone numbers, account IDs or login tokens. Statistics can be turned off in \"My → Usage Statistics\"; if the uploaded data needs to be queried or deleted, you can apply for processing through the contact channels in Umeng's privacy policy."
+            "value" : "SDK name: Umeng Mobile Statistics SDK (UMCommon / UMDevice). Service provider: Umeng Tongxin (Beijing) Technology Co., Ltd. Purpose: To count application startup, activity and function usage times. Only initialize after you choose to agree; process device identification (such as IDFV), device model, system and application version, network information (including IP address, network status) and usage events. This time, there will be no access to ad tracking and no application for positioning permissions. Custom events only contain fixed function names and do not submit pet information, photos, letters, mobile phone numbers, account IDs or login tokens. Statistics can be turned off in \"Me → Privacy & Usage → Usage Analytics\"; if the uploaded data needs to be queried or deleted, you can apply for processing through the contact channels in Umeng's privacy policy."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nombre del SDK: SDK de estadísticas móviles de Umeng (UMCommon / UMDevice). Proveedor de servicios: Umeng Tongxin (Beijing) Technology Co., Ltd. Propósito: Contar los tiempos de inicio, actividad y uso de funciones de la aplicación. Inicialice solo después de que usted elija aceptar; procesar la identificación del dispositivo (como IDFV), el modelo del dispositivo, la versión del sistema y de la aplicación, la información de la red (incluida la dirección IP, el estado de la red) y los eventos de uso. Esta vez no habrá acceso al seguimiento de anuncios ni solicitud de permisos de posicionamiento. Los eventos personalizados solo contienen nombres de funciones fijas y no envían información de mascotas, fotografías, cartas, números de teléfonos móviles, ID de cuentas ni tokens de inicio de sesión. Las estadísticas se pueden desactivar en \"Mis → Estadísticas de uso\"; Si es necesario consultar o eliminar los datos cargados, puede solicitar su procesamiento a través de los canales de contacto en la política de privacidad de Umeng."
+            "value" : "Nombre del SDK: SDK de estadísticas móviles de Umeng (UMCommon / UMDevice). Proveedor de servicios: Umeng Tongxin (Beijing) Technology Co., Ltd. Propósito: Contar los tiempos de inicio, actividad y uso de funciones de la aplicación. Inicialice solo después de que usted elija aceptar; procesar la identificación del dispositivo (como IDFV), el modelo del dispositivo, la versión del sistema y de la aplicación, la información de la red (incluida la dirección IP, el estado de la red) y los eventos de uso. Esta vez no habrá acceso al seguimiento de anuncios ni solicitud de permisos de posicionamiento. Los eventos personalizados solo contienen nombres de funciones fijas y no envían información de mascotas, fotografías, cartas, números de teléfonos móviles, ID de cuentas ni tokens de inicio de sesión. Las estadísticas se pueden desactivar en \"Yo → Privacidad y uso → Estadísticas de uso\"; Si es necesario consultar o eliminar los datos cargados, puede solicitar su procesamiento a través de los canales de contacto en la política de privacidad de Umeng."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nom du SDK : SDK de statistiques mobiles Umeng (UMCommon / UMDevice). Fournisseur de services : Umeng Tongxin (Beijing) Technology Co., Ltd. Objectif : Compter les temps de démarrage, d'activité et d'utilisation des fonctions des applications. N'initialisez qu'après avoir choisi d'accepter ; traiter l'identification de l'appareil (comme IDFV), le modèle de l'appareil, la version du système et de l'application, les informations sur le réseau (y compris l'adresse IP, l'état du réseau) et les événements d'utilisation. Cette fois, il n’y aura pas d’accès au suivi des publicités ni de demande d’autorisations de positionnement. Les événements personnalisés contiennent uniquement des noms de fonctions fixes et ne soumettent pas d'informations sur les animaux, de photos, de lettres, de numéros de téléphone portable, d'identifiants de compte ou de jetons de connexion. Les statistiques peuvent être désactivées dans « Mes → Statistiques d'utilisation » ; si les données téléchargées doivent être interrogées ou supprimées, vous pouvez demander le traitement via les canaux de contact dans la politique de confidentialité d'Umeng."
+            "value" : "Nom du SDK : SDK de statistiques mobiles Umeng (UMCommon / UMDevice). Fournisseur de services : Umeng Tongxin (Beijing) Technology Co., Ltd. Objectif : Compter les temps de démarrage, d'activité et d'utilisation des fonctions des applications. N'initialisez qu'après avoir choisi d'accepter ; traiter l'identification de l'appareil (comme IDFV), le modèle de l'appareil, la version du système et de l'application, les informations sur le réseau (y compris l'adresse IP, l'état du réseau) et les événements d'utilisation. Cette fois, il n’y aura pas d’accès au suivi des publicités ni de demande d’autorisations de positionnement. Les événements personnalisés contiennent uniquement des noms de fonctions fixes et ne soumettent pas d'informations sur les animaux, de photos, de lettres, de numéros de téléphone portable, d'identifiants de compte ou de jetons de connexion. Les statistiques peuvent être désactivées dans « Moi → Confidentialité et utilisation → Statistiques d’utilisation » ; si les données téléchargées doivent être interrogées ou supprimées, vous pouvez demander le traitement via les canaux de contact dans la politique de confidentialité d'Umeng."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SDK 名：Umeng モバイル統計 SDK (UMCommon / UMDevice)。サービス提供者：梅蒙同新（北京）科技有限公司 目的：アプリケーションの起動、アクティビティ、機能の使用回数をカウントするため。同意することを選択した後でのみ初期化してください。プロセスデバイス識別 (IDFV など)、デバイスモデル、システムとアプリケーションのバージョン、ネットワーク情報 (IP アドレス、ネットワークステータスを含む)、使用状況イベント。今回は、広告追跡へのアクセスや位置情報のアクセス許可のアプリケーションはありません。カスタム イベントには固定の関数名のみが含まれ、ペットの情報、写真、手紙、携帯電話番号、アカウント ID、ログイン トークンは送信されません。統計は「マイ → 使用状況統計」でオフにできます。アップロードされたデータを照会または削除する必要がある場合は、Umeng のプライバシー ポリシーの問い合わせチャネルを通じて処理を申請できます。"
+            "value" : "SDK 名：Umeng モバイル統計 SDK (UMCommon / UMDevice)。サービス提供者：梅蒙同新（北京）科技有限公司 目的：アプリケーションの起動、アクティビティ、機能の使用回数をカウントするため。同意することを選択した後でのみ初期化してください。プロセスデバイス識別 (IDFV など)、デバイスモデル、システムとアプリケーションのバージョン、ネットワーク情報 (IP アドレス、ネットワークステータスを含む)、使用状況イベント。今回は、広告追跡へのアクセスや位置情報のアクセス許可のアプリケーションはありません。カスタム イベントには固定の関数名のみが含まれ、ペットの情報、写真、手紙、携帯電話番号、アカウント ID、ログイン トークンは送信されません。統計は「マイ → プライバシーと利用案内 → 利用統計」でオフにできます。アップロードされたデータを照会または削除する必要がある場合は、Umeng のプライバシー ポリシーの問い合わせチャネルを通じて処理を申請できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SDK 이름: Umeng 모바일 통계 SDK(UMCommon / UMDevice). 서비스 제공자: Umeng Tongxin (Beijing) Technology Co., Ltd. 목적: 애플리케이션 시작, 활동 및 기능 사용 시간을 계산합니다. 동의하기로 선택한 후에만 초기화하세요. 장치 식별(예: IDFV), 장치 모델, 시스템 및 애플리케이션 버전, 네트워크 정보(IP 주소, 네트워크 상태 포함) 및 사용 이벤트를 처리합니다. 이번에는 광고 추적에 대한 액세스 권한이 없으며 포지셔닝 권한에 대한 신청도 없습니다. 맞춤 이벤트에는 고정된 기능 이름만 포함되며 애완동물 정보, 사진, 편지, 휴대폰 번호, 계정 ID 또는 로그인 토큰을 제출하지 않습니다. 통계는 \"내 → 사용 통계\"에서 끌 수 있습니다. 업로드된 데이터를 조회하거나 삭제해야 하는 경우 Umeng의 개인정보 보호정책에 있는 문의 채널을 통해 처리를 신청할 수 있습니다."
+            "value" : "SDK 이름: Umeng 모바일 통계 SDK(UMCommon / UMDevice). 서비스 제공자: Umeng Tongxin (Beijing) Technology Co., Ltd. 목적: 애플리케이션 시작, 활동 및 기능 사용 시간을 계산합니다. 동의하기로 선택한 후에만 초기화하세요. 장치 식별(예: IDFV), 장치 모델, 시스템 및 애플리케이션 버전, 네트워크 정보(IP 주소, 네트워크 상태 포함) 및 사용 이벤트를 처리합니다. 이번에는 광고 추적에 대한 액세스 권한이 없으며 포지셔닝 권한에 대한 신청도 없습니다. 맞춤 이벤트에는 고정된 기능 이름만 포함되며 애완동물 정보, 사진, 편지, 휴대폰 번호, 계정 ID 또는 로그인 토큰을 제출하지 않습니다. 통계는 \"나 → 개인정보 보호 및 사용 안내 → 사용 통계\"에서 끌 수 있습니다. 업로드된 데이터를 조회하거나 삭제해야 하는 경우 Umeng의 개인정보 보호정책에 있는 문의 채널을 통해 처리를 신청할 수 있습니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SDK 名称：友盟移动统计 SDK（UMCommon / UMDevice）。服务提供方：友盟同欣（北京）科技有限公司。用途：统计应用启动、活跃情况与功能使用次数。仅在你选择同意后初始化；处理设备标识（如 IDFV）、设备型号、系统与应用版本、网络信息（包括 IP 地址、网络状态）及使用事件。本次不接入广告追踪，不申请定位权限。自定义事件只含固定功能名称，不提交宠物资料、照片、信件、手机号、账号 ID 或登录令牌。可在“我的 → 使用统计”中关闭统计；已上传数据如需查询或删除，可通过友盟隐私政策中的联系渠道申请处理。"
+            "value" : "SDK 名称：友盟移动统计 SDK（UMCommon / UMDevice）。服务提供方：友盟同欣（北京）科技有限公司。用途：统计应用启动、活跃情况与功能使用次数。仅在你选择同意后初始化；处理设备标识（如 IDFV）、设备型号、系统与应用版本、网络信息（包括 IP 地址、网络状态）及使用事件。本次不接入广告追踪，不申请定位权限。自定义事件只含固定功能名称，不提交宠物资料、照片、信件、手机号、账号 ID 或登录令牌。可在“我的 → 隐私与使用说明 → 使用统计”中关闭统计；已上传数据如需查询或删除，可通过友盟隐私政策中的联系渠道申请处理。"
           }
         },
         "zh-Hant-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SDK 名稱：友盟行動統計 SDK（UMCommon / UMDevice）。服務提供者：友盟同欣（北京）科技有限公司。用途：統計應用啟動、活躍狀況與功能使用次數。僅在你選擇同意後初始化；處理設備識別（如 IDFV）、設備型號、系統與應用版本、網路資訊（包括 IP 位址、網路狀態）及使用事件。本次不接入廣告追踪，不申請定位權限。自訂事件只含固定功能名稱，不提交寵物資料、照片、信件、手機號碼、帳號 ID 或登入憑證。統計在「我的 → 使用統計」中可關閉統計；已上傳資料如需查詢或刪除，可透過友盟私隱權政策中的聯絡管道申請處理。"
+            "value" : "SDK 名稱：友盟行動統計 SDK（UMCommon / UMDevice）。服務提供者：友盟同欣（北京）科技有限公司。用途：統計應用啟動、活躍狀況與功能使用次數。僅在你選擇同意後初始化；處理設備識別（如 IDFV）、設備型號、系統與應用版本、網路資訊（包括 IP 位址、網路狀態）及使用事件。本次不接入廣告追踪，不申請定位權限。自訂事件只含固定功能名稱，不提交寵物資料、照片、信件、手機號碼、帳號 ID 或登入憑證。統計在「我的 → 私隱與使用說明 → 使用統計」中可關閉統計；已上傳資料如需查詢或刪除，可透過友盟私隱權政策中的聯絡管道申請處理。"
           }
         }
       }
@@ -16363,61 +17130,61 @@
         }
       }
     },
-    "是否开启均不影响花园功能，可随时在“我的 → 使用统计”中调整。" : {
+    "是否开启均不影响花园功能，可随时在“我的 → 隐私与使用说明 → 使用统计”中调整。" : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اختيارك لا يؤثر على ميزات الحديقة. يمكنك تغييره في أي وقت في أنا → تحليلات الاستخدام."
+            "value" : "لا يؤثر اختيارك في ميزات الحديقة. يمكنك تغييره في أنا ← الخصوصية والاستخدام ← إحصاءات الاستخدام في أي وقت."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ihre Wahl hat keinen Einfluss auf die Gartenmerkmale. Sie können es jederzeit unter „Ich“ → „Nutzungsanalyse“ ändern."
+            "value" : "Die Gartenfunktionen bleiben verfügbar. Ändere deine Auswahl jederzeit unter „Ich → Datenschutz und Nutzung → Nutzungsstatistik“."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your choice does not affect garden features. You can change it anytime in Me → Usage analytics."
+            "value" : "Your choice does not affect garden features. Change it anytime in Me → Privacy & Usage → Usage Analytics."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Su elección no afecta las características del jardín. Puedes cambiarlo en cualquier momento en Yo → Análisis de uso."
+            "value" : "Tu elección no afecta a las funciones del jardín. Puedes cambiarla en Yo → Privacidad y uso → Estadísticas de uso."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre choix n’affecte pas les caractéristiques du jardin. Vous pouvez le modifier à tout moment dans Moi → Analyse d'utilisation."
+            "value" : "Votre choix ne change pas les fonctionnalités. Modifiez-le à tout moment dans Moi → Confidentialité et utilisation → Statistiques d’utilisation."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "あなたの選択は庭の機能には影響しません。 「自分」→「使用状況分析」でいつでも変更できます。"
+            "value" : "花園の機能は選択に関係なく使えます。設定は「マイ → プライバシーと利用案内 → 利用統計」でいつでも変更できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "귀하의 선택은 정원 기능에 영향을 미치지 않습니다. 나 → 사용량 분석에서 언제든지 변경하실 수 있습니다."
+            "value" : "이 선택은 정원 기능에 영향을 주지 않습니다. 나 → 개인정보 보호 및 사용 안내 → 사용 통계에서 언제든 변경할 수 있습니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "是否开启均不影响花园功能，可随时在“我的 → 使用统计”中调整。"
+            "value" : "是否开启均不影响花园功能，可随时在“我的 → 隐私与使用说明 → 使用统计”中调整。"
           }
         },
         "zh-Hant-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "是否開啟均不影響花園功能，可隨時在「我的 → 使用統計」中調整。"
+            "value" : "是否開啟均不影響花園功能，可隨時在「我的 → 私隱與使用說明 → 使用統計」中調整。"
           }
         }
       }
@@ -17425,61 +18192,61 @@
         }
       }
     },
-    "本应用由深圳市春江月明科技有限公司运营。联系邮箱：bryant_liu24@126.com。完整数据处理规则请在“我的 → 隐私政策”查看；账号注销及数据权益请求可通过该邮箱联系。" : {
+    "本应用由深圳市春江月明科技有限公司运营。联系邮箱：bryant_liu24@126.com。完整数据处理规则请在“我的 → 隐私政策”查看。" : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يتم تشغيل هذا التطبيق بواسطة شركة Shenzhen Chunjiang Yueming Technology Co., Ltd. اتصل بالبريد الإلكتروني: bryant_liu24@126.com. يرجى الاطلاع على قواعد معالجة البيانات الكاملة في \"My → Privacy Policy\"؛ يمكن الاتصال بطلبات إلغاء الحساب وحقوق البيانات من خلال هذا البريد الإلكتروني."
+            "value" : "يتم تشغيل هذا التطبيق بواسطة شركة Shenzhen Chunjiang Yueming Technology Co., Ltd. اتصل بالبريد الإلكتروني: bryant_liu24@126.com. يرجى الاطلاع على قواعد معالجة البيانات الكاملة في \"My → Privacy Policy\"."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diese Anwendung wird von Shenzhen Chunjiang Yueming Technology Co., Ltd. betrieben. Kontakt-E-Mail: bryant_liu24@126.com. Die vollständigen Datenverarbeitungsregeln finden Sie unter „Meine → Datenschutzbestimmungen“; Anfragen zur Kontoauflösung und zu Datenrechten können über diese E-Mail kontaktiert werden."
+            "value" : "Diese Anwendung wird von Shenzhen Chunjiang Yueming Technology Co., Ltd. betrieben. Kontakt-E-Mail: bryant_liu24@126.com. Die vollständigen Datenverarbeitungsregeln finden Sie unter „Meine → Datenschutzbestimmungen“."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This application is operated by Shenzhen Chunjiang Yueming Technology Co., Ltd. Contact email: bryant_liu24@126.com. Please view the complete data processing rules in \"My → Privacy Policy\"; account cancellation and data rights requests can be contacted through this email."
+            "value" : "This application is operated by Shenzhen Chunjiang Yueming Technology Co., Ltd. Contact email: bryant_liu24@126.com. Please view the complete data processing rules in \"My → Privacy Policy\"."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta aplicación es operada por Shenzhen Chunjiang Yueming Technology Co., Ltd. Correo electrónico de contacto: bryant_liu24@126.com. Consulte las reglas completas de procesamiento de datos en \"Mi → Política de privacidad\"; Las solicitudes de cancelación de cuenta y derechos de datos se pueden contactar a través de este correo electrónico."
+            "value" : "Esta aplicación es operada por Shenzhen Chunjiang Yueming Technology Co., Ltd. Correo electrónico de contacto: bryant_liu24@126.com. Consulte las reglas completas de procesamiento de datos en \"Mi → Política de privacidad\"."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cette application est exploitée par Shenzhen Chunjiang Yueming Technology Co., Ltd. E-mail de contact : bryant_liu24@126.com. Veuillez consulter les règles complètes de traitement des données dans « Ma → Politique de confidentialité » ; Les demandes d’annulation de compte et de droits de données peuvent être contactées via cet e-mail."
+            "value" : "Cette application est exploitée par Shenzhen Chunjiang Yueming Technology Co., Ltd. E-mail de contact : bryant_liu24@126.com. Veuillez consulter les règles complètes de traitement des données dans « Ma → Politique de confidentialité »."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このアプリケーションは深セン春江岳明科技有限公司によって運営されています。連絡先メールアドレス：bryant_liu24@126.com。 「マイ → プライバシー ポリシー」で完全なデータ処理規則をご覧ください。アカウントのキャンセルとデータ権利のリクエストは、このメールを通じて連絡できます。"
+            "value" : "このアプリケーションは深セン春江岳明科技有限公司によって運営されています。連絡先メールアドレス：bryant_liu24@126.com。 「マイ → プライバシー ポリシー」で完全なデータ処理規則をご覧ください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 애플리케이션은 Shenzhen Chunjiang Yueming Technology Co., Ltd.에서 운영합니다. 연락처 이메일: bryant_liu24@126.com. \"내 → 개인정보 보호정책\"에서 전체 데이터 처리 규칙을 확인하세요. 계정 취소 및 데이터 권리 요청은 이 이메일을 통해 연락하실 수 있습니다."
+            "value" : "이 애플리케이션은 Shenzhen Chunjiang Yueming Technology Co., Ltd.에서 운영합니다. 연락처 이메일: bryant_liu24@126.com. \"내 → 개인정보 보호정책\"에서 전체 데이터 처리 규칙을 확인하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "本应用由深圳市春江月明科技有限公司运营。联系邮箱：bryant_liu24@126.com。完整数据处理规则请在“我的 → 隐私政策”查看；账号注销及数据权益请求可通过该邮箱联系。"
+            "value" : "本应用由深圳市春江月明科技有限公司运营。联系邮箱：bryant_liu24@126.com。完整数据处理规则请在“我的 → 隐私政策”查看。"
           }
         },
         "zh-Hant-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "本應用由深圳市春江月明科技有限公司營運。聯絡信箱：bryant_liu24@126.com。完整資料處理規則請在「我的 → 私隱權政策」查看；帳號註銷及資料權益請求可透過該郵件信箱聯絡。"
+            "value" : "本應用由深圳市春江月明科技有限公司營運。聯絡信箱：bryant_liu24@126.com。完整資料處理規則請在「我的 → 私隱權政策」查看。"
           }
         }
       }
@@ -19903,61 +20670,61 @@
         }
       }
     },
-    "照片和信件默认保存在本机；云备份、公开纪念碑与通知按需确认。使用统计默认关闭，可在“我的”中自主开启。" : {
+    "照片和信件默认保存在本机；云备份、公开纪念碑与通知按需确认。使用统计可在进入花园后选择是否开启。" : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يتم حفظ الصور والرسائل محليًا بشكل افتراضي؛ يتم تأكيد النسخ الاحتياطي السحابي والمعالم العامة والإشعارات عند الطلب. يتم إيقاف تشغيل إحصائيات الاستخدام بشكل افتراضي ويمكن تشغيلها بشكل مستقل في \"My\"."
+            "value" : "تُحفظ الصور والرسائل على جهازك افتراضيًا. أكّد النسخ السحابي والنُصب العامة والإشعارات عند الحاجة. يمكنك اختيار تفعيل الإحصاءات عند دخول الحديقة."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fotos und Briefe werden standardmäßig lokal gespeichert; Cloud-Backup, öffentliche Denkmäler und Benachrichtigungen werden auf Anfrage bestätigt. Nutzungsstatistiken sind standardmäßig deaktiviert und können in „Mein“ unabhängig aktiviert werden."
+            "value" : "Fotos und Briefe bleiben standardmäßig auf deinem Gerät. Bestätige Cloud-Backups, öffentliche Gedenkstätten und Mitteilungen nach Bedarf. Beim Betreten des Gartens kannst du die Nutzungsstatistik wählen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photos and letters are saved locally by default; cloud backup, public monuments and notifications are confirmed on demand. Usage statistics are turned off by default and can be turned on independently in \"My\"."
+            "value" : "Photos and letters stay on your device by default. Confirm cloud backup, public memorials and notifications as needed. You can choose whether to enable analytics when you enter the garden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las fotos y cartas se guardan localmente de forma predeterminada; la copia de seguridad en la nube, los monumentos públicos y las notificaciones se confirman bajo demanda. Las estadísticas de uso están desactivadas de forma predeterminada y se pueden activar de forma independiente en \"Mi\"."
+            "value" : "Las fotos y cartas se guardan en tu dispositivo por defecto. Confirma las copias en la nube, los memoriales públicos y las notificaciones según necesites. Al entrar al jardín puedes elegir si activas las estadísticas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les photos et les lettres sont enregistrées localement par défaut ; la sauvegarde dans le cloud, les monuments publics et les notifications sont confirmées sur demande. Les statistiques d'utilisation sont désactivées par défaut et peuvent être activées indépendamment dans « Mon »."
+            "value" : "Les photos et lettres restent sur votre appareil par défaut. Confirmez les sauvegardes cloud, les mémoriaux publics et les notifications au besoin. Vous pourrez choisir les statistiques en entrant dans le jardin."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "写真と手紙はデフォルトでローカルに保存されます。クラウド バックアップ、公共記念碑、通知はオンデマンドで確認されます。使用状況統計はデフォルトではオフになっていますが、「マイ」で個別にオンにすることができます。"
+            "value" : "写真と手紙は初期設定では端末に保存されます。クラウドバックアップ、公開メモリアル、通知は必要に応じて確認してください。花園に入った後、利用統計を選択できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사진과 편지는 기본적으로 로컬에 저장됩니다. 클라우드 백업, 공공 기념물 및 알림은 요청 시 확인됩니다. 사용 통계는 기본적으로 꺼져 있으며 \"내\"에서 독립적으로 켤 수 있습니다."
+            "value" : "사진과 편지는 기본적으로 기기에 저장됩니다. 클라우드 백업, 공개 추모 공간 및 알림은 필요할 때 확인하세요. 정원에 들어간 뒤 사용 통계를 켤지 선택할 수 있습니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "照片和信件默认保存在本机；云备份、公开纪念碑与通知按需确认。使用统计默认关闭，可在“我的”中自主开启。"
+            "value" : "照片和信件默认保存在本机；云备份、公开纪念碑与通知按需确认。使用统计可在进入花园后选择是否开启。"
           }
         },
         "zh-Hant-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "照片和信件預設保存在本機；雲端備份、公開紀念碑與通知按需確認。使用統計預設關閉，可在「我的」中自主開啟。"
+            "value" : "相片和信件預設儲存在本機；雲端備份、公開紀念碑與通知按需要確認。進入花園後可選擇是否開啟使用統計。"
           }
         }
       }

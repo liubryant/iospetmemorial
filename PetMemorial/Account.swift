@@ -40,7 +40,7 @@ struct AccountAPI {
         if let guestKey { request.setValue(guestKey,forHTTPHeaderField:"X-Guest-Key") }
         request.httpBody=try JSONSerialization.data(withJSONObject:body)
         let (data,response)=try await network.data(for:request)
-        guard let http=response as? HTTPURLResponse, let json=try JSONSerialization.jsonObject(with:data) as? [String:Any] else { throw MemorialError(message:L("服务器响应格式异常，请稍后重试")) }
+        guard let http=response as? HTTPURLResponse, let json=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any] else { throw MemorialError(message:L("服务器响应格式异常，请稍后重试")) }
         let success=(200...299).contains(http.statusCode) && (json["code"] == nil || (json["code"] as? Int)==0 || (json["code"] as? String)=="0")
         guard success else { throw MemorialError(message:AppLocalization.serverMessage((json["msg"] as? String) ?? (json["message"] as? String), fallback:L("操作失败，请稍后重试"))) }
         return json
@@ -58,6 +58,13 @@ struct AccountAPI {
         guard let token else { throw MemorialError(message:L("登录接口未返回有效凭证，无法关联纪念园。请稍后重试")) }
         return ((result["phone"] as? String).flatMap { $0.isEmpty ? nil:$0 } ?? phone,token)
     }
+    func deleteAccount(_ session: AccountSession, code: String, requestID: String) async throws {
+        guard let userID = Int64(session.userId) else { throw MemorialError(message: L("注销请求无效，请重试")) }
+        let result = try await post("/api/petmemorial/account/delete", [
+            "userId": userID, "phone": session.phone, "code": code, "requestId": requestID
+        ], token: session.token)
+        guard result["deleted"] as? Bool == true else { throw MemorialError(message: L("注销暂未完成，请稍后重新获取验证码再试")) }
+    }
     func bind(token:String,guestKey:String,attach:Bool) async throws -> (session:AccountSession,adopted:Bool) {
         let json=try await post("/api/petmemorial/account/bind",["attachGuest":attach],token:token,guestKey:guestKey)
         guard let id=json["userId"] as? String,id.range(of:"^[0-9]+$",options:.regularExpression) != nil,let phone=json["phone"] as? String,let adopted=json["adoptedGuest"] as? Bool else { throw MemorialError(message:L("账号关联结果不完整，请重试")) }
@@ -69,7 +76,7 @@ struct AccountAPI {
     @Published var busy=false
     @Published var error:String?
     func signIn(phone:String,credential:String,passwordMode:Bool,resetPassword:String?,attach:Bool,garden:GardenStore) async -> Bool {
-        guard !busy,!garden.isSyncing else { error=L("资料正在同步，请稍后登录");return false }
+        guard !busy,!garden.isSyncing,!needsDeletionCleanup else { error=L("资料正在同步，请稍后登录");return false }
         busy=true;error=nil;defer { busy=false }
         do {
             let login=try await AccountAPI().login(phone:phone,credential:credential,passwordMode:passwordMode,resetPassword:resetPassword)
@@ -79,7 +86,52 @@ struct AccountAPI {
             return true
         } catch { self.error=error.localizedDescription;return false }
     }
+    private static let confirmedDeletionKey = "accountDeletionConfirmedID"
+
+    func deleteAccount(code: String, garden: GardenStore) async -> Bool {
+        guard !busy, !garden.isSyncing, let session else { return false }
+        busy = true
+        error = nil
+        defer { busy = false }
+        let defaults = UserDefaults.standard
+        let requestKey = "accountDeletionRequest.\(session.userId)"
+        let requestID = defaults.string(forKey: requestKey)
+            ?? UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+        defaults.set(requestID, forKey: requestKey)
+        do {
+            if defaults.string(forKey: Self.confirmedDeletionKey) != session.userId {
+                try await garden.requestAccountDeletion(session, code: code, requestID: requestID)
+                defaults.set(session.userId, forKey: Self.confirmedDeletionKey)
+            }
+            try finishDeletion(session, garden: garden)
+            return true
+        } catch {
+            self.error = error.localizedDescription
+            return false
+        }
+    }
+
+    var needsDeletionCleanup: Bool {
+        guard let session else { return false }
+        return UserDefaults.standard.string(forKey: Self.confirmedDeletionKey) == session.userId
+    }
+
+    func resumeDeletionCleanup(garden: GardenStore) {
+        guard needsDeletionCleanup, !busy, let session else { return }
+        do { try finishDeletion(session, garden: garden) }
+        catch { self.error = error.localizedDescription }
+    }
+
+    private func finishDeletion(_ session: AccountSession, garden: GardenStore) throws {
+        try garden.finishAccountDeletion(session)
+        UserDefaults.standard.removeObject(forKey: "accountDeletionRequest.\(session.userId)")
+        UserDefaults.standard.removeObject(forKey: Self.confirmedDeletionKey)
+        self.session = nil
+        error = nil
+    }
+
     func signOut(garden:GardenStore) {
+        if needsDeletionCleanup { resumeDeletionCleanup(garden: garden); return }
         guard !busy,!garden.isSyncing else { error=L("资料正在同步，请稍后退出");return }
         do { try garden.deactivateAccount();session=nil;error=nil }
         catch { self.error=error.localizedDescription }
@@ -97,11 +149,14 @@ struct AccountLoginView: View {
     @State private var password=""
     @State private var mode=0
     @State private var accepted=false
+    @State private var showConsentReminder = false
     @State private var attach=true
     @State private var sending=false
     @State private var notice:String?
     @AppStorage("accountCodeDeadline") private var deadline=0.0
-    private var enabled:Bool { AccountAPI.validPhone(phone) && accepted && !account.busy && !sending && (mode == 1 ? password.count >= 6 : code.count == 6 && (mode != 2 || password.count >= 6)) }
+    private var credentialsReady: Bool {
+        AccountAPI.validPhone(phone) && (mode == 1 ? password.count >= 6 : code.count == 6 && (mode != 2 || password.count >= 6))
+    }
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -117,7 +172,9 @@ struct AccountLoginView: View {
                                 TextField(L("6 位验证码"),text:$code).environment(\.layoutDirection,.leftToRight).focused($focusedField,equals:.code).keyboardType(.numberPad).textContentType(.oneTimeCode).onChange(of:code) { _,value in code=String(AppLocalization.asciiDigits(value).prefix(6)) }
                                 TimelineView(.periodic(from:.now,by:1)) { context in
                                     let seconds=max(0,Int(ceil(deadline-context.date.timeIntervalSince1970)))
-                                    Button(seconds>0 ? L("{0} 秒",seconds) : L("获取验证码")) { sendCode() }.font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(0.75).fixedSize(horizontal:true,vertical:false).disabled(seconds>0 || !AccountAPI.validPhone(phone) || !accepted || sending || account.busy)
+                                    Button(seconds>0 ? L("{0} 秒",seconds) : L("获取验证码")) { sendCode() }.font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(0.75).fixedSize(horizontal:true,vertical:false)
+                                        .disabled(seconds > 0 || sending || account.busy || (accepted && !AccountAPI.validPhone(phone)))
+                                        .accessibilityIdentifier("loginSendCode")
                                 }
                             }.padding(16).background(.white,in:RoundedRectangle(cornerRadius:16))
                         }
@@ -132,8 +189,11 @@ struct AccountLoginView: View {
                     if let error=account.error { Text(error).font(.footnote).foregroundStyle(.red).accessibilityIdentifier("loginError") }
                     if let notice { Text(notice).font(.footnote).foregroundStyle(Palette.green) }
                     Button {
+                        guard requireConsent(), credentialsReady, !account.busy, !sending else { return }
                         Task { if await account.signIn(phone:phone,credential:mode == 1 ? password:code,passwordMode:mode == 1,resetPassword:mode == 2 ? password:nil,attach:attach && garden.garden != nil,garden:garden) { dismiss() } }
-                    } label: { HStack { if account.busy { ProgressView().tint(.white) }; Text(mode == 2 ? L("设置密码并登录") : L("登录")) } }.buttonStyle(PillButton()).disabled(!enabled)
+                    } label: { HStack { if account.busy { ProgressView().tint(.white) }; Text(mode == 2 ? L("设置密码并登录") : L("登录")) } }.buttonStyle(PillButton())
+                        .disabled(account.busy || sending || (accepted && !credentialsReady))
+                        .accessibilityIdentifier("loginSubmit")
                     HStack {
                         Button(mode == 2 ? L("返回验证码登录") : L("忘记密码？")) { mode=mode == 2 ? 0:2;account.error=nil;password="" }.font(.footnote)
                         Spacer()
@@ -143,15 +203,111 @@ struct AccountLoginView: View {
             }.scrollDismissesKeyboard(.interactively).background(Palette.cream).navigationTitle(L("账号登录")).navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItemGroup(placement:.keyboard) { Spacer(); Button(L("完成")) { focusedField=nil } }; ToolbarItem(placement:.cancellationAction) { Button(L("暂不登录")) { dismiss() }.disabled(account.busy || sending) } }
         }.tint(Palette.green).interactiveDismissDisabled(account.busy || sending)
+            .alert(L("用户协议与隐私保护"), isPresented: $showConsentReminder) {
+                Button(L("知道了"), role: .cancel) { }
+            } message: {
+                Text(L("请先阅读并勾选同意《用户协议》和《隐私政策》。"))
+            }
             .onChange(of:mode) { _,_ in account.error=nil;focusedField=nil }
     }
+    private func requireConsent() -> Bool {
+        if accepted { return true }
+        focusedField = nil
+        showConsentReminder = true
+        return false
+    }
+
     private func sendCode() {
-        guard accepted,AccountAPI.validPhone(phone),!sending,!account.busy,deadline<=Date().timeIntervalSince1970 else { return }
+        guard requireConsent(), AccountAPI.validPhone(phone), !sending, !account.busy,
+              deadline <= Date().timeIntervalSince1970 else { return }
         sending=true;account.error=nil;notice=nil
         Task {
             defer { sending=false }
             do { try await AccountAPI().sendCode(phone:phone);deadline=Date().timeIntervalSince1970+60;notice=L("验证码已发送，请查看短信") }
             catch { account.error=error.localizedDescription }
+        }
+    }
+}
+
+
+struct AccountDeletionView: View {
+    let session: AccountSession
+    @EnvironmentObject private var account: AccountStore
+    @EnvironmentObject private var garden: GardenStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var code = ""
+    @State private var sending = false
+    @State private var deadline = Date.distantPast
+    @State private var confirm = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text(L("注销后，共用手机号账号将永久失效。爪印花园的云备份、照片、信件、公开纪念碑、投稿和本机账号资料将删除。使用同一账号登录的其他应用也会退出。"))
+                    LabeledContent(L("手机号"), value: session.maskedPhone)
+                }
+                if !account.needsDeletionCleanup {
+                    Section {
+                        HStack {
+                            TextField(L("6 位验证码"), text: $code)
+                                .keyboardType(.numberPad)
+                                .textContentType(.oneTimeCode)
+                                .onChange(of: code) { _, value in
+                                    let sanitized = String(AppLocalization.asciiDigits(value).prefix(6))
+                                    if sanitized != value { code = sanitized }
+                                }
+                            TimelineView(.periodic(from: .now, by: 1)) { context in
+                                let seconds = max(0, Int(ceil(deadline.timeIntervalSince(context.date))))
+                                Button(seconds > 0 ? L("{0} 秒", seconds) : L("获取验证码")) {
+                                    Task { await sendCode() }
+                                }
+                                .disabled(seconds > 0 || sending || account.busy)
+                            }
+                        }
+                    }
+                }
+                if let error = account.error { Text(error).foregroundStyle(.red) }
+                Section {
+                    Button(role: .destructive) { confirm = true } label: {
+                        if account.busy { ProgressView() }
+                        else { Text(L(account.needsDeletionCleanup ? "重试本机清理" : "注销账号")) }
+                    }
+                    .disabled(sending || account.busy || garden.isSyncing || (!account.needsDeletionCleanup && code.count != 6))
+                }
+            }
+            .navigationTitle(L("注销账号"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L("取消")) { dismiss() }.disabled(account.busy || sending)
+                }
+            }
+            .alert(L("确认永久注销账号？"), isPresented: $confirm) {
+                Button(L("取消"), role: .cancel) { }
+                Button(L("确认注销"), role: .destructive) {
+                    Task {
+                        if await account.deleteAccount(code: code, garden: garden) { dismiss() }
+                    }
+                }
+            } message: {
+                Text(L("注销无法撤销。请确认你已保存需要保留的照片和信件。"))
+            }
+        }
+        .tint(Palette.green)
+        .interactiveDismissDisabled(account.busy || sending)
+    }
+
+    private func sendCode() async {
+        guard !sending, !account.busy, deadline <= .now else { return }
+        sending = true
+        account.error = nil
+        defer { sending = false }
+        do {
+            try await AccountAPI().sendCode(phone: session.phone)
+            deadline = .now.addingTimeInterval(120)
+        } catch {
+            account.error = error.localizedDescription
         }
     }
 }

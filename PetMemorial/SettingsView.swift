@@ -1,13 +1,12 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @ObservedObject private var analytics = AppAnalytics.shared
-    @State private var showAnalyticsConsent = false
     @AppStorage("parkAvatarStyle") private var avatarStyle = "classic"
     @EnvironmentObject private var store: GardenStore
     @EnvironmentObject private var account: AccountStore
     @State private var showLogin = false
     @State private var showLogout = false
+    @State private var showAccountDeletion = false
     @State private var restoreAccount = false
     @State private var consent = false
     @State private var deletion = false
@@ -81,15 +80,16 @@ struct SettingsView: View {
                 }
                 if account.session != nil {
                     Section(L("账号管理")) {
-                        Button { showLogin=true } label: { settingsLabel(L("重新验证登录"),icon:"person.badge.key") }.disabled(store.isSyncing)
-                        Button(L("退出登录"),role:.destructive) { showLogout=true }.disabled(store.isSyncing)
+                        Button { showLogin=true } label: { settingsLabel(L("重新验证登录"),icon:"person.badge.key") }.disabled(store.isSyncing || account.needsDeletionCleanup)
+                        Button(L("退出登录"),role:.destructive) { showLogout=true }.disabled(store.isSyncing || account.needsDeletionCleanup)
+                        Button(L("注销账号"), role: .destructive) {
+                            account.error = nil
+                            showAccountDeletion = true
+                        }
+                        .disabled(store.isSyncing || account.busy)
+                        .accessibilityIdentifier("deleteAccount")
                     }
                 }
-                Section {
-                    Toggle(L("使用统计"), isOn: Binding(get: { analytics.enabled }, set: { enabled in
-                        if enabled { showAnalyticsConsent = true } else { analytics.decide(false) }
-                    })).tint(Palette.green)
-                } footer: { Text(L("可选的友盟应用统计，用于了解活跃情况与功能使用次数。关闭后停止统计，已上传数据不会自动删除。")) }
                 Section(L("关于")) {
                     NavigationLink { LegalDocumentView(document:.agreement) } label: { settingsLabel(L("用户协议"),icon:"doc.text") }
                     NavigationLink { LegalDocumentView(document:.privacy) } label: { settingsLabel(L("隐私政策"),icon:"hand.raised.fill") }
@@ -116,9 +116,11 @@ struct SettingsView: View {
                     Button(L("确认删除"), role: .destructive) { Task { await store.deleteGarden() } }
                 } message: { Text(L("此操作无法撤销。如已认领碑位或开启云备份，需要联网完成删除；失败时将保留本机资料。")) }
                 .confirmationDialog(L("用当前账号的云备份替换本机纪念资料？尚未备份的本机更改会被覆盖。"),isPresented:$restoreAccount,titleVisibility:.visible) { Button(L("确认恢复"),role:.destructive) { Task { await store.restoreAccountBackup() } } }
-                .sheet(isPresented: $showAnalyticsConsent) { AnalyticsConsentView() }
                 .sheet(isPresented: $restore) { RestoreView() }
                 .sheet(isPresented: $showLogin) { AccountLoginView() }
+                .sheet(isPresented: $showAccountDeletion) {
+                    if let session = account.session { AccountDeletionView(session: session) }
+                }
                 .confirmationDialog(L("退出后回到游客花园，账号的纪念资料和已认领碑位会保留。"),isPresented:$showLogout,titleVisibility:.visible) { Button(L("确认退出"),role:.destructive) { account.signOut(garden:store) } }
                 .sheet(isPresented: Binding(get: { key != nil }, set: { if !$0 { key = nil } })) {
                     NavigationStack {
@@ -166,6 +168,10 @@ struct RestoreView: View {
     }
 }
 struct PrivacyView: View {
+    var allowsAnalyticsChanges = true
+    @ObservedObject private var analytics = AppAnalytics.shared
+    @State private var showAnalyticsConsent = false
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
@@ -176,13 +182,23 @@ struct PrivacyView: View {
                 paragraph(L("纪念分享与访客互动"), L("公开纪念页可在浏览器访问，只展示你已发布的昵称、首张照片和介绍。访客献花、点灯会保存互动类型、日期及匿名身份索引；仅主人可查看最近来访记录，不展示手机号。收藏按当前身份保存，可随时取消。释放碑位将使原链接失效，并删除对应祝福和收藏关联；别人已保存的分享图片无法远程收回。"))
                 paragraph(L("本地提醒"), L("纪念日通知默认关闭，开启前申请系统通知权限。提醒日期和开关仅用于本机通知；退出账号会取消该账号的待发提醒。系统关闭通知或勿扰模式可能影响提醒展示。"))
                 paragraph(L("账号登录"), L("复用已有后台手机号账号，支持验证码与密码登录。登录令牌保存在设备钥匙串中。首次确认关联时，可将游客资料及碑位绑定到账户；已有云端资料不会被游客资料覆盖。账号与游客的本机数据分开保存。退出不会注销账号或删除其纪念碑。验证码登录可能自动注册账号。"))
-                paragraph(L("可选使用统计 · 友盟"), L("SDK 名称：友盟移动统计 SDK（UMCommon / UMDevice）。服务提供方：友盟同欣（北京）科技有限公司。用途：统计应用启动、活跃情况与功能使用次数。仅在你选择同意后初始化；处理设备标识（如 IDFV）、设备型号、系统与应用版本、网络信息（包括 IP 地址、网络状态）及使用事件。本次不接入广告追踪，不申请定位权限。自定义事件只含固定功能名称，不提交宠物资料、照片、信件、手机号、账号 ID 或登录令牌。可在“我的 → 使用统计”中关闭统计；已上传数据如需查询或删除，可通过友盟隐私政策中的联系渠道申请处理。"))
+                paragraph(L("可选使用统计 · 友盟"), L("SDK 名称：友盟移动统计 SDK（UMCommon / UMDevice）。服务提供方：友盟同欣（北京）科技有限公司。用途：统计应用启动、活跃情况与功能使用次数。仅在你选择同意后初始化；处理设备标识（如 IDFV）、设备型号、系统与应用版本、网络信息（包括 IP 地址、网络状态）及使用事件。本次不接入广告追踪，不申请定位权限。自定义事件只含固定功能名称，不提交宠物资料、照片、信件、手机号、账号 ID 或登录令牌。可在“我的 → 隐私与使用说明 → 使用统计”中关闭统计；已上传数据如需查询或删除，可通过友盟隐私政策中的联系渠道申请处理。"))
+                if allowsAnalyticsChanges {
+                    Toggle(L("使用统计"), isOn: Binding(get: { analytics.enabled }, set: { enabled in
+                        if enabled { showAnalyticsConsent = true } else { analytics.decide(false) }
+                    }))
+                    .tint(Palette.green)
+                    .accessibilityIdentifier("analyticsPreference")
+                    Text(L("可选的友盟应用统计，用于了解活跃情况与功能使用次数。关闭后停止统计，已上传数据不会自动删除。"))
+                        .font(.footnote).foregroundStyle(Palette.muted)
+                }
                 Link(L("查看友盟隐私政策"), destination: URL(string:"https://www.umeng.com/page/policy")!)
                 paragraph(L("访问与删除"), L("备份钥匙保存在设备钥匙串中。你可以导出并自行保管，也可以通过“删除全部纪念资料”删除当前本机与云端的业务数据。服务器运维备份的清理规则应在正式上线隐私政策中进一步明确。"))
                 paragraph(L("陪伴的边界"), L("场景小动物是预制纪念形象。花、灯和动作仅用于表达怀念，不代表真实生命或超自然能力。本版本不提供 AI 对话、医疗服务、付费项目或公共聊天功能。"))
-                paragraph(L("运营与联系"), L("本应用由深圳市春江月明科技有限公司运营。联系邮箱：bryant_liu24@126.com。完整数据处理规则请在“我的 → 隐私政策”查看；账号注销及数据权益请求可通过该邮箱联系。"))
+                paragraph(L("运营与联系"), L("本应用由深圳市春江月明科技有限公司运营。联系邮箱：bryant_liu24@126.com。完整数据处理规则请在“我的 → 隐私政策”查看。") + "\n" + L("注销账号请前往“我的 → 账号管理 → 注销账号”，其他数据权益请求可通过该邮箱联系。"))
             }.padding(24)
         }.background(Palette.cream).navigationTitle(L("隐私与使用说明")).navigationBarTitleDisplayMode(.inline)
+            .sheet(isPresented: $showAnalyticsConsent) { AnalyticsConsentView() }
     }
     private func paragraph(_ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 8) { Text(title).font(.headline); Text(text).font(.subheadline).lineSpacing(6).foregroundStyle(Palette.muted) }

@@ -2,7 +2,7 @@ import SwiftUI
 import WebKit
 
 enum LegalPolicy {
-    static let version = "2026-11-28-3"
+    static let version = "2026-12-04-2"
     static let key = "legalConsentVersion"
     enum Document: String, Identifiable {
         case agreement, privacy
@@ -50,7 +50,7 @@ struct LegalGateView: View {
                                     ScrollView {
                                         VStack(alignment:.leading,spacing:14) {
                                             Text(L("请先阅读以下协议，了解我们如何保存资料、保护隐私，以及你享有的选择权。"))
-                                            Text(L("照片和信件默认保存在本机；云备份、公开纪念碑与通知按需确认。使用统计默认关闭，可在“我的”中自主开启。"))
+                                            Text(L("照片和信件默认保存在本机；云备份、公开纪念碑与通知按需确认。使用统计可在进入花园后选择是否开启。"))
                                             Text(L("点击“同意并进入”表示你已阅读并同意以上协议。"))
                                                 .font(.footnote).foregroundStyle(Palette.muted)
                                         }.font(.subheadline).lineSpacing(5).frame(maxWidth:.infinity,alignment:.leading).padding(16)
@@ -90,7 +90,15 @@ struct LegalGateView: View {
 private struct AcceptedGardenView: View {
     @StateObject private var store=GardenStore()
     @StateObject private var account=AccountStore()
-    var body: some View { RootView().environmentObject(store).environmentObject(account) }
+    @State private var showAnalyticsConsent = false
+    var body: some View {
+        RootView().environmentObject(store).environmentObject(account)
+            .task {
+                account.resumeDeletionCleanup(garden: store)
+                showAnalyticsConsent = AppAnalytics.shared.shouldAskForConsent
+            }
+            .sheet(isPresented: $showAnalyticsConsent) { AnalyticsConsentView() }
+    }
 }
 
 struct LegalDocumentView: View {

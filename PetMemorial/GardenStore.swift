@@ -216,8 +216,37 @@ final class GardenStore: ObservableObject {
         file=nextFile;state=next;revision+=1;pendingSync=false;error=nil
         notice=adoptGuest ? L("已登录，本机纪念资料和碑位已关联账号") : L("已进入账号的纪念花园；游客资料保持独立")
     }
+    func requestAccountDeletion(_ session: AccountSession, code: String, requestID: String) async throws {
+        guard !isSyncing else { throw MemorialError(message: L("正在保存资料，请稍后重试")) }
+        isSyncing = true
+        defer { isSyncing = false }
+        try await AccountAPI().deleteAccount(session, code: code, requestID: requestID)
+    }
+
+    func finishAccountDeletion(_ session: AccountSession) throws {
+        let accountFile = file.deletingLastPathComponent().appendingPathComponent("account-\(session.userId).json")
+        let photos = Self.photoDirectory(for: accountFile)
+        do {
+            for path in [photos, accountFile] where FileManager.default.fileExists(atPath: path.path) {
+                try FileManager.default.removeItem(at: path)
+            }
+            let defaults = UserDefaults.standard
+            let reminderPrefix = "memorial.reminders.\(session.userId)."
+            for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(reminderPrefix) {
+                defaults.removeObject(forKey: key)
+            }
+            try switchToGuest(notice: L("账号已注销"))
+        } catch {
+            throw MemorialError(message: L("账号已注销，本机清理未完成，请解锁设备后重试。"))
+        }
+    }
+
     func deactivateAccount() throws {
         guard !isSyncing,canWrite else { throw MemorialError(message:L("资料正在同步，请稍后退出")) }
+        try switchToGuest(notice: L("已退出账号，账号资料仍然保留"))
+    }
+
+    private func switchToGuest(notice: String) throws {
         let guestFile=file.deletingLastPathComponent().appendingPathComponent("garden.json")
         var guest=FileManager.default.fileExists(atPath:guestFile.path) ? try Self.readState(from:guestFile) : SavedState()
         if guest.accountId != nil {
@@ -228,7 +257,13 @@ final class GardenStore: ObservableObject {
             try MemorialCoding.encoder.encode(guest).write(to:guestFile,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
         }
         try AccountVault.clear()
-        file=guestFile;state=guest;revision+=1;pendingSync=false;error=nil;notice=L("已退出账号，账号资料仍然保留")
+        file = guestFile
+        state = guest
+        canWrite = true
+        revision += 1
+        pendingSync = false
+        error = nil
+        self.notice = notice
     }
     private func persist() {
         do { try commit(state) }
@@ -302,9 +337,12 @@ final class GardenStore: ObservableObject {
     }
 
     private static func photoURL(_ id: UUID, for file: URL) -> URL {
+        photoDirectory(for: file).appendingPathComponent(id.uuidString + ".jpg", isDirectory: false)
+    }
+
+    private static func photoDirectory(for file: URL) -> URL {
         file.deletingLastPathComponent()
             .appendingPathComponent(file.deletingPathExtension().lastPathComponent + "-photos", isDirectory: true)
-            .appendingPathComponent(id.uuidString + ".jpg", isDirectory: false)
     }
 
     private static func photoFiles(in state: SavedState) -> Set<URL> {

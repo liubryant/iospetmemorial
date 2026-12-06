@@ -45,6 +45,7 @@ final class AppAnalytics: ObservableObject {
         #endif
     }
     var enabled: Bool { decision == true }
+    var shouldAskForConsent: Bool { sdkAllowed && decision == nil }
     func startIfConsented() {
         guard defaults.string(forKey: LegalPolicy.key) == LegalPolicy.version, enabled, sdkAllowed, !started else { return }
         client.start()
@@ -76,11 +77,11 @@ struct AnalyticsConsentView: View {
                     Text(L("是否允许使用友盟统计，帮助我们了解应用活跃情况和功能使用次数？"))
                     Text(L("同意后，友盟同欣（北京）科技有限公司提供的 SDK 会处理设备标识（如 IDFV）、设备与应用版本、网络信息和使用事件。本次不接入广告追踪，不申请定位权限，也不会将宠物昵称、照片、信件或手机号提交给友盟。"))
                         .font(.subheadline).foregroundStyle(Palette.muted)
-                    NavigationLink(L("查看隐私与使用说明")) { PrivacyView() }
+                    NavigationLink(L("查看隐私与使用说明")) { PrivacyView(allowsAnalyticsChanges: false) }
                     Link(L("友盟隐私政策"), destination: URL(string:"https://www.umeng.com/page/policy")!)
                     Button(L("同意开启统计")) { analytics.decide(true); dismiss() }.buttonStyle(PillButton())
                     Button(L("暂不开启，继续使用")) { analytics.decide(false); dismiss() }.buttonStyle(PillButton(filled:false))
-                    Text(L("是否开启均不影响花园功能，可随时在“我的 → 使用统计”中调整。"))
+                    Text(L("是否开启均不影响花园功能，可随时在“我的 → 隐私与使用说明 → 使用统计”中调整。"))
                         .font(.footnote).foregroundStyle(Palette.muted)
                 }.padding(24)
             }.background(Palette.cream).navigationTitle(L("使用统计")).navigationBarTitleDisplayMode(.inline)
