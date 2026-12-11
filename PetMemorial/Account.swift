@@ -46,12 +46,14 @@ struct AccountAPI {
         return json
     }
     func sendCode(phone:String) async throws { _=try await post("/im/bot/login-code",["phone":phone]) }
-    func login(phone:String,credential:String,passwordMode:Bool,resetPassword:String?=nil) async throws -> (phone:String,token:String) {
+    func setPassword(phone: String, code: String, password: String) async throws {
+        _ = try await post("/im/bot/set-password", ["phone": phone, "code": code, "password": password])
+    }
+    func login(phone:String,credential:String,passwordMode:Bool) async throws -> (phone:String,token:String) {
         let device=await MainActor.run { (UIDevice.current.model,UIDevice.current.systemVersion) }
         var body:[String:Any]=["phone":phone,"deviceModel":device.0,"osVersion":device.1,"appName":"PetMemorial"]
         let path:String
-        if let resetPassword { path="/im/bot/set-password";body["code"]=credential;body["password"]=resetPassword }
-        else if passwordMode { path="/im/bot/login-by-password";body["password"]=credential }
+        if passwordMode { path="/im/bot/login-by-password";body["password"]=credential }
         else { path="/im/bot/login-by-code";body["code"]=credential }
         let json=try await post(path,body); let result=json["data"] as? [String:Any] ?? [:]
         let token=[result["accessToken"],result["token"],json["accessToken"],json["token"]].compactMap { $0 as? String }.first { !$0.isEmpty }
@@ -75,17 +77,31 @@ struct AccountAPI {
     @Published private(set) var session: AccountSession? = try? AccountVault.read()
     @Published var busy=false
     @Published var error:String?
-    func signIn(phone:String,credential:String,passwordMode:Bool,resetPassword:String?,attach:Bool,garden:GardenStore) async -> Bool {
+    func signIn(phone:String,credential:String,passwordMode:Bool,attach:Bool,garden:GardenStore) async -> Bool {
         guard !busy,!garden.isSyncing,!needsDeletionCleanup else { error=L("资料正在同步，请稍后登录");return false }
         busy=true;error=nil;defer { busy=false }
         do {
-            let login=try await AccountAPI().login(phone:phone,credential:credential,passwordMode:passwordMode,resetPassword:resetPassword)
+            let login=try await AccountAPI().login(phone:phone,credential:credential,passwordMode:passwordMode)
             let identity=try await AccountAPI().bind(token:login.token,guestKey:BackupKey.read(),attach:attach)
             try await garden.activateAccount(identity.session,adoptGuest:identity.adopted)
             session=identity.session
             return true
         } catch { self.error=error.localizedDescription;return false }
     }
+    func setPassword(phone: String, code: String, password: String) async -> Bool {
+        guard !busy, !needsDeletionCleanup else { return false }
+        busy = true
+        error = nil
+        defer { busy = false }
+        do {
+            try await AccountAPI().setPassword(phone: phone, code: code, password: password)
+            return true
+        } catch {
+            self.error = error.localizedDescription
+            return false
+        }
+    }
+
     private static let confirmedDeletionKey = "accountDeletionConfirmedID"
 
     func deleteAccount(code: String, garden: GardenStore) async -> Bool {
@@ -147,6 +163,7 @@ struct AccountLoginView: View {
     @State private var phone=""
     @State private var code=""
     @State private var password=""
+    @State private var confirmation = ""
     @State private var mode=0
     @State private var accepted=false
     @State private var showConsentReminder = false
@@ -155,7 +172,7 @@ struct AccountLoginView: View {
     @State private var notice:String?
     @AppStorage("accountCodeDeadline") private var deadline=0.0
     private var credentialsReady: Bool {
-        AccountAPI.validPhone(phone) && (mode == 1 ? password.count >= 6 : code.count == 6 && (mode != 2 || password.count >= 6))
+        AccountAPI.validPhone(phone) && (mode == 1 ? password.count >= 6 : code.count == 6 && (mode != 2 || (password.count >= 6 && password == confirmation)))
     }
     var body: some View {
         NavigationStack {
@@ -166,10 +183,10 @@ struct AccountLoginView: View {
                     Text(L("使用手机号登录，找回属于你和它的纪念。")).font(.subheadline).foregroundStyle(Palette.muted).lineSpacing(4)
                     if mode != 2 { Picker(L("登录方式"),selection:$mode) { Text(L("验证码登录")).tag(0);Text(L("密码登录")).tag(1) }.pickerStyle(.segmented).disabled(account.busy || sending) }
                     VStack(spacing:18) {
-                        TextField(L("手机号（中国大陆 +86）"),text:$phone).accessibilityIdentifier("loginPhone").environment(\.layoutDirection,.leftToRight).focused($focusedField,equals:.phone).keyboardType(.phonePad).textContentType(.telephoneNumber).onChange(of:phone) { _,value in phone=String(AppLocalization.asciiDigits(value).prefix(11)) }.padding(16).background(.white,in:RoundedRectangle(cornerRadius:16))
+                        TextField(L("手机号（中国大陆 +86）"),text:$phone).accessibilityIdentifier("loginPhone").environment(\.layoutDirection,.leftToRight).focused($focusedField,equals:.phone).keyboardType(.phonePad).textContentType(.telephoneNumber).onChange(of:phone) { value in phone=String(AppLocalization.asciiDigits(value).prefix(11)) }.padding(16).background(.white,in:RoundedRectangle(cornerRadius:16))
                         if mode != 1 {
                             HStack {
-                                TextField(L("6 位验证码"),text:$code).environment(\.layoutDirection,.leftToRight).focused($focusedField,equals:.code).keyboardType(.numberPad).textContentType(.oneTimeCode).onChange(of:code) { _,value in code=String(AppLocalization.asciiDigits(value).prefix(6)) }
+                                TextField(L("6 位验证码"),text:$code).environment(\.layoutDirection,.leftToRight).focused($focusedField,equals:.code).keyboardType(.numberPad).textContentType(.oneTimeCode).onChange(of:code) { value in code=String(AppLocalization.asciiDigits(value).prefix(6)) }
                                 TimelineView(.periodic(from:.now,by:1)) { context in
                                     let seconds=max(0,Int(ceil(deadline-context.date.timeIntervalSince1970)))
                                     Button(seconds>0 ? L("{0} 秒",seconds) : L("获取验证码")) { sendCode() }.font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(0.75).fixedSize(horizontal:true,vertical:false)
@@ -179,6 +196,14 @@ struct AccountLoginView: View {
                             }.padding(16).background(.white,in:RoundedRectangle(cornerRadius:16))
                         }
                         if mode != 0 { SecureField(mode == 2 ? L("设置新密码（至少 6 位）") : L("密码（至少 6 位）"),text:$password).environment(\.layoutDirection,.leftToRight).focused($focusedField,equals:.password).textContentType(mode == 2 ? .newPassword:.password).padding(16).background(.white,in:RoundedRectangle(cornerRadius:16)) }
+                        if mode == 2 {
+                            SecureField(L("再次输入新密码"), text: $confirmation)
+                                .textContentType(.newPassword)
+                                .padding(16).background(.white,in:RoundedRectangle(cornerRadius:16))
+                            if !confirmation.isEmpty && password != confirmation {
+                                Text(L("两次输入的密码不一致")).font(.footnote).foregroundStyle(.red)
+                            }
+                        }
                     }.disabled(account.busy || sending)
                     if garden.garden != nil && account.session == nil {
                         Toggle(L("关联本机纪念资料和碑位"),isOn:$attach).font(.subheadline)
@@ -190,12 +215,33 @@ struct AccountLoginView: View {
                     if let notice { Text(notice).font(.footnote).foregroundStyle(Palette.green) }
                     Button {
                         guard requireConsent(), credentialsReady, !account.busy, !sending else { return }
-                        Task { if await account.signIn(phone:phone,credential:mode == 1 ? password:code,passwordMode:mode == 1,resetPassword:mode == 2 ? password:nil,attach:attach && garden.garden != nil,garden:garden) { dismiss() } }
-                    } label: { HStack { if account.busy { ProgressView().tint(.white) }; Text(mode == 2 ? L("设置密码并登录") : L("登录")) } }.buttonStyle(PillButton())
+                        notice = nil
+                        Task {
+                            if mode == 2 {
+                                if await account.setPassword(phone: phone, code: code, password: password) {
+                                    code = ""
+                                    password = ""
+                                    confirmation = ""
+                                    mode = 1
+                                    notice = L("密码已保存，可使用新密码登录。")
+                                }
+                            } else if await account.signIn(phone: phone, credential: mode == 1 ? password : code,
+                                                           passwordMode: mode == 1, attach: attach && garden.garden != nil,
+                                                           garden: garden) {
+                                dismiss()
+                            }
+                        }
+                    } label: { HStack { if account.busy { ProgressView().tint(.white) }; Text(mode == 2 ? L("保存密码") : L("登录")) } }.buttonStyle(PillButton())
                         .disabled(account.busy || sending || (accepted && !credentialsReady))
                         .accessibilityIdentifier("loginSubmit")
                     HStack {
-                        Button(mode == 2 ? L("返回验证码登录") : L("忘记密码？")) { mode=mode == 2 ? 0:2;account.error=nil;password="" }.font(.footnote)
+                        Button(mode == 2 ? L("返回验证码登录") : L("设置或修改密码")) {
+                            mode = mode == 2 ? 0 : 2
+                            account.error = nil
+                            notice = nil
+                            password = ""
+                            confirmation = ""
+                        }.font(.footnote).disabled(account.busy || sending)
                         Spacer()
                         Text(L("验证码验证成功后，未注册账号将自动注册。")).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
                     }
@@ -208,7 +254,7 @@ struct AccountLoginView: View {
             } message: {
                 Text(L("请先阅读并勾选同意《用户协议》和《隐私政策》。"))
             }
-            .onChange(of:mode) { _,_ in account.error=nil;focusedField=nil }
+            .onChange(of:mode) { _ in account.error=nil;focusedField=nil }
     }
     private func requireConsent() -> Bool {
         if accepted { return true }
@@ -229,6 +275,105 @@ struct AccountLoginView: View {
     }
 }
 
+
+struct AccountPasswordView: View {
+    let session: AccountSession
+    @EnvironmentObject private var account: AccountStore
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("accountCodeDeadline") private var deadline = 0.0
+    @State private var code = ""
+    @State private var password = ""
+    @State private var confirmation = ""
+    @State private var sending = false
+    @State private var saved = false
+
+    private var busy: Bool { sending || account.busy }
+    private var canSave: Bool { code.count == 6 && password.count >= 6 && password == confirmation }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    LabeledContent(L("手机号"), value: session.maskedPhone)
+                    HStack {
+                        TextField(L("6 位验证码"), text: $code)
+                            .keyboardType(.numberPad)
+                            .textContentType(.oneTimeCode)
+                            .onChange(of: code) { value in
+                                code = String(AppLocalization.asciiDigits(value).prefix(6))
+                            }
+                        TimelineView(.periodic(from: .now, by: 1)) { context in
+                            let seconds = max(0, Int(ceil(deadline - context.date.timeIntervalSince1970)))
+                            Button(seconds > 0 ? L("{0} 秒", seconds) : L("获取验证码")) {
+                                Task { await sendCode() }
+                            }
+                            .disabled(seconds > 0)
+                        }
+                    }
+                    SecureField(L("设置新密码（至少 6 位）"), text: $password)
+                        .textContentType(.newPassword)
+                    SecureField(L("再次输入新密码"), text: $confirmation)
+                        .textContentType(.newPassword)
+                } footer: {
+                    Text(L("请使用当前手机号收到的短信验证码。"))
+                }
+                .disabled(busy)
+
+                if !confirmation.isEmpty && password != confirmation {
+                    Text(L("两次输入的密码不一致")).foregroundStyle(.red)
+                }
+                if let error = account.error {
+                    Text(error).foregroundStyle(.red)
+                }
+                Button {
+                    Task { await savePassword() }
+                } label: {
+                    HStack {
+                        Text(L("保存密码"))
+                        if account.busy { Spacer(); ProgressView() }
+                    }
+                }
+                .disabled(busy || !canSave || saved)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle(L("设置或修改密码"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L("取消")) { dismiss() }.disabled(busy)
+                }
+            }
+            .alert(L("密码已保存，可使用新密码登录。"), isPresented: $saved) {
+                Button(L("完成")) { dismiss() }
+            }
+        }
+        .tint(Palette.green)
+        .interactiveDismissDisabled(busy)
+    }
+
+    private func sendCode() async {
+        guard !busy, deadline <= Date().timeIntervalSince1970, account.session == session else { return }
+        sending = true
+        account.error = nil
+        defer { sending = false }
+        do {
+            try await AccountAPI().sendCode(phone: session.phone)
+            deadline = Date().timeIntervalSince1970 + 60
+        } catch {
+            account.error = error.localizedDescription
+        }
+    }
+
+    private func savePassword() async {
+        guard !busy, canSave, account.session == session else { return }
+        if await account.setPassword(phone: session.phone, code: code, password: password) {
+            code = ""
+            password = ""
+            confirmation = ""
+            saved = true
+        }
+    }
+}
 
 struct AccountDeletionView: View {
     let session: AccountSession
@@ -253,7 +398,7 @@ struct AccountDeletionView: View {
                             TextField(L("6 位验证码"), text: $code)
                                 .keyboardType(.numberPad)
                                 .textContentType(.oneTimeCode)
-                                .onChange(of: code) { _, value in
+                                .onChange(of: code) { value in
                                     let sanitized = String(AppLocalization.asciiDigits(value).prefix(6))
                                     if sanitized != value { code = sanitized }
                                 }

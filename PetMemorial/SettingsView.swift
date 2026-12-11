@@ -1,17 +1,15 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @AppStorage("parkAvatarStyle") private var avatarStyle = "classic"
+    @AppStorage("parkAvatarStyle") private var avatarStyle: ParkAvatarStyle = .christmas
     @EnvironmentObject private var store: GardenStore
     @EnvironmentObject private var account: AccountStore
     @State private var showLogin = false
     @State private var showLogout = false
     @State private var showAccountDeletion = false
-    @State private var restoreAccount = false
+    @State private var showPassword = false
     @State private var consent = false
     @State private var deletion = false
-    @State private var restore = false
-    @State private var key: String?
     var body: some View {
         NavigationStack {
             List {
@@ -43,19 +41,16 @@ struct SettingsView: View {
 
                 Section {
                     Picker(selection: $avatarStyle) {
-                        Text(L("默认 · 绿衣短发")).tag("classic")
-                        Text(L("男生 · 蓝衣短发")).tag("male")
-                        Text(L("女生 · 自然齐肩发")).tag("female")
+                        ForEach(ParkAvatarStyle.allCases, id: \.self) { style in
+                            Text(style.title).tag(style)
+                        }
                     } label: { settingsLabel(L("人物形象"),icon:"person.crop.square") }
+                    .pickerStyle(.navigationLink)
+                    .accessibilityIdentifier("parkAvatarStylePicker")
                     .tint(Palette.green)
                 } header: { Text(L("外观偏好")) } footer: {
                     Text(L("外观仅保存在本机，也可在小镇顶部菜单切换。"))
                 }
-                Section {
-                    Button { if let url = URL(string:UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } } label: {
-                        Label(L("在系统设置中更改语言"),systemImage:"globe")
-                    }
-                } header: { Text(L("语言")) } footer: { Text(L("跟随系统语言，可在系统设置中更改此应用的语言。")) }
                 Section {
                     HStack(spacing:12) {
                         Image(systemName:store.state.cloudEnabled ? "checkmark.icloud" : "iphone")
@@ -70,16 +65,34 @@ struct SettingsView: View {
                         }
                     }.padding(.vertical,6)
                     Button {
-                        if store.state.cloudEnabled { Task { await store.backup() } } else { consent = true }
-                    } label: { HStack { settingsLabel(store.state.cloudEnabled ? L("立即备份") : L("开启云备份"), icon: "icloud.and.arrow.up"); Spacer(); if store.isSyncing { ProgressView() } } }
-                        .disabled(store.garden == nil || store.isSyncing).opacity(store.garden == nil || store.isSyncing ? 0.4 : 1)
-                    Button { do { key = try BackupKey.read() } catch { store.error = error.localizedDescription } } label: { settingsLabel(L("保管备份钥匙"), icon: "key") }.disabled(account.session != nil || !store.state.cloudEnabled || store.isSyncing).opacity(account.session != nil || !store.state.cloudEnabled || store.isSyncing ? 0.4 : 1)
-                    Button { if account.session != nil { restoreAccount=true } else { restore=true } } label: { settingsLabel(account.session != nil ? L("恢复账号云备份") : L("恢复云端花园"), icon: "arrow.counterclockwise.icloud") }.disabled(store.isSyncing)
+                        if account.session == nil {
+                            showLogin = true
+                        } else if store.state.cloudEnabled {
+                            Task { await store.backup() }
+                        } else {
+                            consent = true
+                        }
+                    } label: {
+                        HStack {
+                            settingsLabel(L("立即备份"), icon: "icloud.and.arrow.up")
+                            if store.isSyncing { Spacer(); ProgressView() }
+                        }
+                    }
+                    .disabled(store.isSyncing || account.busy || account.needsDeletionCleanup
+                              || (account.session != nil && store.garden == nil))
                 } header: { Text(L("记忆备份")) } footer: {
-                    Text(account.session != nil ? L("登录后，已开启的云备份归属当前账号。换设备使用同一手机号登录即可恢复；本机未备份内容不会自动上传。") : L("云备份开启后修改会自动同步。游客请保管备份钥匙；也可以登录并关联账号，通过账号恢复。"))
+                    Text(L("换手机时，登录同一账号即可自动恢复云备份。"))
                 }
                 if account.session != nil {
                     Section(L("账号管理")) {
+                        Button {
+                            account.error = nil
+                            showPassword = true
+                        } label: {
+                            settingsLabel(L("设置或修改密码"), icon: "key.fill")
+                        }
+                        .disabled(account.busy || account.needsDeletionCleanup)
+                        .accessibilityIdentifier("setAccountPassword")
                         Button { showLogin=true } label: { settingsLabel(L("重新验证登录"),icon:"person.badge.key") }.disabled(store.isSyncing || account.needsDeletionCleanup)
                         Button(L("退出登录"),role:.destructive) { showLogout=true }.disabled(store.isSyncing || account.needsDeletionCleanup)
                         Button(L("注销账号"), role: .destructive) {
@@ -110,30 +123,19 @@ struct SettingsView: View {
                 .alert(L("开启私密云备份？"), isPresented: $consent) {
                     Button(L("暂不开启"), role: .cancel) { }
                     Button(L("同意并备份")) { Task { await store.enableCloud() } }
-                } message: { Text(L("宠物资料、信件、照片说明及相册首图将上传到服务器。首图通过审核后才可恢复，其余照片仅保留在本机。备份不会公开，也不是端到端加密，请妥善保管备份钥匙。")) }
+                } message: { Text(L("将备份宠物资料、信件、最多 6 张照片的说明和相册首张照片。首张照片通过审核后可恢复，其余图片保留在本机。登录同一账号即可恢复私密备份。云备份通过 HTTPS 传输，未采用端到端加密。")) }
                 .alert(L("永久删除全部纪念资料？"), isPresented: $deletion) {
                     Button(L("保留"), role: .cancel) { }
                     Button(L("确认删除"), role: .destructive) { Task { await store.deleteGarden() } }
                 } message: { Text(L("此操作无法撤销。如已认领碑位或开启云备份，需要联网完成删除；失败时将保留本机资料。")) }
-                .confirmationDialog(L("用当前账号的云备份替换本机纪念资料？尚未备份的本机更改会被覆盖。"),isPresented:$restoreAccount,titleVisibility:.visible) { Button(L("确认恢复"),role:.destructive) { Task { await store.restoreAccountBackup() } } }
-                .sheet(isPresented: $restore) { RestoreView() }
                 .sheet(isPresented: $showLogin) { AccountLoginView() }
+                .sheet(isPresented: $showPassword, onDismiss: { account.error = nil }) {
+                    if let session = account.session { AccountPasswordView(session: session) }
+                }
                 .sheet(isPresented: $showAccountDeletion) {
                     if let session = account.session { AccountDeletionView(session: session) }
                 }
                 .confirmationDialog(L("退出后回到游客花园，账号的纪念资料和已认领碑位会保留。"),isPresented:$showLogout,titleVisibility:.visible) { Button(L("确认退出"),role:.destructive) { account.signOut(garden:store) } }
-                .sheet(isPresented: Binding(get: { key != nil }, set: { if !$0 { key = nil } })) {
-                    NavigationStack {
-                        VStack(alignment: .leading, spacing: 24) {
-                            Image(systemName: "key.horizontal").font(.largeTitle).foregroundStyle(Palette.green)
-                            Text(L("这把钥匙，只交给你")).font(.title2.weight(.medium))
-                            Text(L("它可以在另一台设备恢复你的纪念花园。任何持有者都能读取或删除备份，建议存入密码管理器，不要发布到聊天群或社交平台。"))
-                            Text(key ?? "").font(.system(.footnote, design: .monospaced)).textSelection(.enabled).padding().background(.white, in: RoundedRectangle(cornerRadius: 16))
-                            ShareLink(item: key ?? "") { Label(L("导出备份钥匙"), systemImage: "square.and.arrow.up") }.buttonStyle(PillButton())
-                            Spacer()
-                        }.padding(24).background(Palette.cream).navigationTitle(L("备份钥匙")).navigationBarTitleDisplayMode(.inline).toolbar { Button(L("关闭")) { key = nil } }
-                    }
-                }
         }
     }
     private func settingsLabel(_ title:String, icon:String) -> some View {
@@ -145,27 +147,6 @@ struct SettingsView: View {
         }.padding(.vertical,2)
     }
 
-}
-struct RestoreView: View {
-    @EnvironmentObject private var store: GardenStore
-    @Environment(\.dismiss) private var dismiss
-    @State private var key = ""
-    @State private var confirm = false
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section(L("输入备份钥匙")) {
-                    TextField(L("64 位钥匙"), text: $key, axis: .vertical).font(.system(.body, design: .monospaced)).textInputAutocapitalization(.never).autocorrectionDisabled()
-                }
-                Section { Text(L("恢复会用云端资料替换本机花园。请先确认当前内容已保存到你需要的位置。恢复失败不会替换本机记录。")) }
-                Button { confirm = true } label: { HStack { Text(L("恢复花园")); if store.isSyncing { ProgressView() } } }.disabled(store.isSyncing || key.trimmingCharacters(in: .whitespacesAndNewlines).count != 64)
-            }.navigationTitle(L("恢复云端花园")).navigationBarTitleDisplayMode(.inline).toolbar { Button(L("关闭")) { dismiss() }.disabled(store.isSyncing) }
-                .alert(L("用云备份替换本机资料？"), isPresented: $confirm) {
-                    Button(L("取消"), role: .cancel) { }
-                    Button(L("确认恢复")) { Task { await store.restore(key: key); if store.error == nil { dismiss() } } }
-                }
-        }.interactiveDismissDisabled(store.isSyncing)
-    }
 }
 struct PrivacyView: View {
     var allowsAnalyticsChanges = true

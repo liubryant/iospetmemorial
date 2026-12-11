@@ -3,38 +3,59 @@ import RealityKit
 import UIKit
 
 final class GardenPreviewCapture: ObservableObject {
-    weak var view: ARView?
+    weak var coordinator: GardenSceneView.Coordinator?
     var azimuth:Float=0.16
     var elevation:Float=0.55
     var distance:Float=7.8
     func capture(_ completion:@escaping (UIImage?)->Void) {
-        guard let view else { completion(nil);return }
-        view.snapshot(saveToHDR:false) { image in DispatchQueue.main.async { completion(image) } }
+        guard let coordinator else { completion(nil); return }
+        coordinator.capture(completion)
     }
 }
 
 /// Original procedural assets: no third-party models, textures or runtime downloads.
 struct GardenSceneView: UIViewRepresentable {
+    @Environment(\.scenePhase) private var scenePhase
     var previewCapture: GardenPreviewCapture? = nil
+    var isVisible = true
     let garden: MemorialGarden?
     var onTap: (String) -> Void
-    func makeCoordinator() -> Coordinator { Coordinator(onTap:onTap,previewCapture:previewCapture) }
-    func makeUIView(context: Context) -> ARView {
-        let view = GardenCanvas(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
-        view.renderOptions = [.disableMotionBlur, .disableDepthOfField, .disableCameraGrain]
-        view.didLayout = { [weak coordinator = context.coordinator] in coordinator?.positionCamera() }
-        previewCapture?.view=view
-        context.coordinator.attach(view)
+
+    func makeCoordinator() -> Coordinator { Coordinator(onTap: onTap, previewCapture: previewCapture) }
+
+    func makeUIView(context: Context) -> GardenCanvas {
+        let canvas = GardenCanvas()
+        context.coordinator.attach(canvas)
+        previewCapture?.coordinator = context.coordinator
         context.coordinator.refresh(garden)
-        return view
+        context.coordinator.setVisible(isVisible && scenePhase == .active)
+        return canvas
     }
-    func updateUIView(_ view: ARView, context: Context) {
-        context.coordinator.onTap = onTap
-        context.coordinator.refresh(garden)
+
+    func updateUIView(_ canvas: GardenCanvas, context: Context) {
+        let coordinator = context.coordinator
+        coordinator.onTap = onTap
+        let shouldRender = isVisible && scenePhase == .active
+        if !shouldRender { coordinator.setVisible(false) }
+        coordinator.refresh(garden)
+        if shouldRender { coordinator.setVisible(true) }
     }
-    static func dismantleUIView(_ view: ARView, coordinator: Coordinator) { view.scene.anchors.removeAll() }
+
+    static func dismantleUIView(_ canvas: GardenCanvas, coordinator: Coordinator) {
+        coordinator.setVisible(false)
+        canvas.didChangeGeometry = nil
+    }
+
     final class Coordinator: NSObject {
-        weak var view: ARView?
+        private weak var canvas: GardenCanvas?
+        private var view: ARView?
+        private var isVisible = false
+        private var lastSize: CGSize = .zero
+        private var idleTask: Task<Void, Never>?
+        private var renderGeneration = 0
+        private var snapshotIsCurrent = false
+        private var backgroundColor = UIColor(red: 0.89, green: 0.92, blue: 0.86, alpha: 1)
+        private var lightingIntensity: Float = 1.1
         var onTap: (String) -> Void
         let anchor = AnchorEntity(world: .zero)
         let camera = PerspectiveCamera()
@@ -49,18 +70,111 @@ struct GardenSceneView: UIViewRepresentable {
             self.onTap=onTap;self.previewCapture=previewCapture
             if let previewCapture { azimuth=previewCapture.azimuth;elevation=previewCapture.elevation;distance=previewCapture.distance }
         }
-        func attach(_ view: ARView) {
-            self.view = view
-            view.scene.addAnchor(anchor)
+        func attach(_ canvas: GardenCanvas) {
+            self.canvas = canvas
             anchor.addChild(camera)
             camera.camera.fieldOfViewInDegrees = 42
-            view.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(pan(_:))))
-            view.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinch(_:))))
-            view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tap(_:))))
-            view.accessibilityLabel = L("可旋转缩放的三维纪念花园")
-            view.accessibilityHint = L("单指拖动旋转，双指缩放，轻触宠物互动")
-            positionCamera()
+            canvas.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(pan(_:))))
+            canvas.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinch(_:))))
+            canvas.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tap(_:))))
+            canvas.isAccessibilityElement = true
+            canvas.accessibilityIdentifier = "gardenScene"
+            canvas.accessibilityLabel = L("可旋转缩放的三维纪念花园")
+            canvas.accessibilityHint = L("单指拖动旋转，双指缩放，轻触宠物互动")
+            canvas.didChangeGeometry = { [weak self] in self?.updateGeometry() }
         }
+
+        func setVisible(_ visible: Bool) {
+            guard isVisible != visible else { return }
+            isVisible = visible
+            updateGeometry()
+        }
+
+        private func updateGeometry() {
+            guard let canvas, canvas.window != nil, isVisible else {
+                stopRendering()
+                return
+            }
+            let size = canvas.bounds.size
+            guard size.width > 0, size.height > 0 else { return }
+            if size != lastSize {
+                lastSize = size
+                snapshotIsCurrent = false
+                positionCamera()
+                view?.frame = canvas.bounds
+                renderBriefly()
+            } else if !snapshotIsCurrent && idleTask == nil {
+                renderBriefly()
+            }
+        }
+
+        func capture(_ completion: @escaping (UIImage?) -> Void) {
+            if snapshotIsCurrent, let image = canvas?.preview.image {
+                completion(image)
+            } else if let view {
+                view.snapshot(saveToHDR: false) { image in
+                    DispatchQueue.main.async { completion(image) }
+                }
+            } else {
+                completion(canvas?.preview.image)
+            }
+        }
+
+        private func renderBriefly(retrySnapshot: Bool = true) {
+            guard let canvas, canvas.window != nil, isVisible,
+                  canvas.bounds.width > 0, canvas.bounds.height > 0 else { return }
+            idleTask?.cancel()
+            renderGeneration += 1
+            let generation = renderGeneration
+            snapshotIsCurrent = false
+
+            if view == nil {
+                // A detached ARView is released so its renderer does not stay active behind the preview.
+                let renderer = ARView(frame: canvas.bounds, cameraMode: .nonAR, automaticallyConfigureSession: false)
+                renderer.isUserInteractionEnabled = false
+                renderer.renderOptions.formUnion([.disableMotionBlur, .disableDepthOfField, .disableCameraGrain])
+                renderer.environment.background = .color(backgroundColor)
+                renderer.environment.lighting.intensityExponent = lightingIntensity
+                renderer.scene.addAnchor(anchor)
+                positionCamera()
+                view = renderer
+                canvas.addSubview(renderer)
+            }
+
+            idleTask = Task { @MainActor [weak self] in
+                do { try await Task.sleep(for: .milliseconds(1400)) } catch { return }
+                guard let self, renderGeneration == generation, let view else { return }
+                let gestureIsActive = canvas.gestureRecognizers?.contains {
+                    $0.state == .began || $0.state == .changed
+                } ?? false
+                guard !gestureIsActive else { idleTask = nil; return }
+                view.snapshot(saveToHDR: false) { [weak self] image in
+                    DispatchQueue.main.async {
+                        guard let self, self.renderGeneration == generation else { return }
+                        self.idleTask = nil
+                        guard let image else {
+                            if retrySnapshot { self.renderBriefly(retrySnapshot: false) }
+                            return
+                        }
+                        self.canvas?.preview.image = image
+                        self.snapshotIsCurrent = true
+                        self.stopRendering()
+                    }
+                }
+            }
+        }
+
+        private func stopRendering() {
+            idleTask?.cancel()
+            idleTask = nil
+            renderGeneration += 1
+            if let view {
+                view.scene.anchors.removeAll()
+                view.removeFromSuperview()
+                self.view = nil
+            }
+        }
+
         func refresh(_ garden: MemorialGarden?) {
             let newSignature = "\(garden?.species ?? "cat")|\(garden?.theme ?? "sage")|\(garden?.photos.first?.id ?? "")|\(min(garden?.flowerCount ?? 0, 12))|\(min(garden?.candleCount ?? 0, 5))"
             guard signature != newSignature else { return }
@@ -72,8 +186,11 @@ struct GardenSceneView: UIViewRepresentable {
             positionCamera()
             let night = garden?.theme == "moon"
             let sunset = garden?.theme == "sunset"
-            view?.environment.background = .color(night ? UIColor(red: 0.17, green: 0.23, blue: 0.28, alpha: 1) : sunset ? UIColor(red: 0.94, green: 0.85, blue: 0.77, alpha: 1) : UIColor(red: 0.89, green: 0.92, blue: 0.86, alpha: 1))
-            view?.environment.lighting.intensityExponent = night ? 0.2 : 1.1
+            backgroundColor = night ? UIColor(red: 0.17, green: 0.23, blue: 0.28, alpha: 1) : sunset ? UIColor(red: 0.94, green: 0.85, blue: 0.77, alpha: 1) : UIColor(red: 0.89, green: 0.92, blue: 0.86, alpha: 1)
+            lightingIntensity = night ? 0.2 : 1.1
+            view?.environment.background = .color(backgroundColor)
+            view?.environment.lighting.intensityExponent = lightingIntensity
+            snapshotIsCurrent = false
             let light = DirectionalLight()
             light.light.intensity = night ? 1300 : 3500
             light.light.color = sunset ? UIColor(red: 1, green: 0.85, blue: 0.65, alpha: 1) : .white
@@ -119,6 +236,7 @@ struct GardenSceneView: UIViewRepresentable {
                 var glow = UnlitMaterial(); glow.color = .init(tint: UIColor(red: 1, green: 0.68, blue: 0.19, alpha: 1))
                 let flame = ModelEntity(mesh: .generateSphere(radius: 0.045), materials: [glow]); flame.scale = [0.7,1.7,0.7]; flame.position = [x,0.34,-0.6]; anchor.addChild(flame)
             }
+            renderBriefly()
         }
         private var wood: UIColor { UIColor(red: 0.61, green: 0.43, blue: 0.29, alpha: 1) }
         @discardableResult private func sphere(_ parent: Entity, at position: SIMD3<Float>, scale: SIMD3<Float>, color: UIColor) -> ModelEntity {
@@ -201,23 +319,39 @@ struct GardenSceneView: UIViewRepresentable {
         }
         func positionCamera() {
             previewCapture?.azimuth=azimuth;previewCapture?.elevation=elevation;previewCapture?.distance=distance
-            let size = view?.bounds.size ?? .zero
+            let size = canvas?.bounds.size ?? .zero
             let aspect = size.height > 0 ? Float(size.width / size.height) : 0.9
             let fittedDistance = distance * max(1, 0.9 / max(0.35, aspect))
             camera.look(at: [0,0.55,0], from: [sin(azimuth)*fittedDistance*cos(elevation), sin(elevation)*fittedDistance, cos(azimuth)*fittedDistance*cos(elevation)], relativeTo: nil)
         }
         @objc private func pan(_ gesture: UIPanGestureRecognizer) {
-            let delta = gesture.translation(in: view)
+            if gesture.state != .changed { renderBriefly() }
+            let delta = gesture.translation(in: canvas)
             azimuth -= Float(delta.x)*0.007
             elevation = max(0.18, min(1.12, elevation + Float(delta.y)*0.004))
-            gesture.setTranslation(.zero, in: view); positionCamera()
+            gesture.setTranslation(.zero, in: canvas); positionCamera()
         }
         @objc private func pinch(_ gesture: UIPinchGestureRecognizer) {
+            if gesture.state != .changed { renderBriefly() }
             distance = max(4.2,min(11,distance/Float(gesture.scale))); gesture.scale = 1; positionCamera()
         }
         @objc private func tap(_ gesture: UITapGestureRecognizer) {
-            guard let view else { return }
-            var target = view.entity(at: gesture.location(in: view))
+            let wasRendering = view != nil
+            let point = gesture.location(in: canvas)
+            renderBriefly()
+            guard let renderer = view else { return }
+            if wasRendering {
+                interact(at: point, in: renderer)
+            } else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self, weak renderer] in
+                    guard let self, let renderer, view === renderer else { return }
+                    interact(at: point, in: renderer)
+                }
+            }
+        }
+
+        private func interact(at point: CGPoint, in view: ARView) {
+            var target = view.entity(at: point)
             while let entity = target {
                 if entity.name == "photo" { onTap("photo"); return }
                 if entity.name == "pet" {
@@ -241,10 +375,29 @@ struct GardenSceneView: UIViewRepresentable {
     }
 }
 
-private final class GardenCanvas: ARView {
-    var didLayout: (() -> Void)?
+final class GardenCanvas: UIView {
+    let preview = UIImageView()
+    var didChangeGeometry: (() -> Void)?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        clipsToBounds = true
+        preview.contentMode = .scaleAspectFill
+        preview.clipsToBounds = true
+        preview.isUserInteractionEnabled = false
+        addSubview(preview)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
     override func layoutSubviews() {
         super.layoutSubviews()
-        didLayout?()
+        preview.frame = bounds
+        didChangeGeometry?()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        didChangeGeometry?()
     }
 }

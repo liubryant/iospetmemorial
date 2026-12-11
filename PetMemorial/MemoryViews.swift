@@ -163,7 +163,7 @@ struct PhotosView: View {
                 }
             }.navigationTitle(L("珍藏相册"))
                 .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItem(placement: .navigationBarTrailing) {
                         Button(action: openPicker) {
                             if isLoading { ProgressView() } else { Image(systemName: "plus").frame(width: 44, height: 44) }
                         }.disabled(isLoading).accessibilityLabel(L("添加照片"))
@@ -185,7 +185,7 @@ struct PhotosView: View {
                     NavigationStack {
                         Form {
                             if let image = draft?.preview { Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 280) }
-                            TextField(L("写一句照片背后的故事"), text: $caption).onChange(of: caption) { _, value in caption = String(value.prefix(80)) }
+                            TextField(L("写一句照片背后的故事"), text: $caption).onChange(of: caption) { value in caption = String(value.prefix(80)) }
                             Text(L("照片会压缩为适合手机显示的副本，原照片不受影响。")).font(.footnote).foregroundStyle(.secondary)
                         }.navigationTitle(L("珍藏这一刻")).navigationBarTitleDisplayMode(.inline)
                             .toolbar {
@@ -207,7 +207,7 @@ struct PhotosView: View {
                 .confirmationDialog(L("提交头像审核？"), isPresented: $confirmAvatar, titleVisibility: .visible) {
                     Button(L("提交审核")) { Task { await submitAvatar() } }
                 } message: {
-                    Text(L("相册首图将上传到服务器。审核通过后才会显示，公开纪念碑需另行确认发布。"))
+                    Text(L("相册中的第一张照片将上传审核，通过后显示为纪念头像。公开纪念碑时，仍需单独确认发布。"))
                 }
         }
     }
@@ -219,7 +219,7 @@ struct PhotosView: View {
                 Text(currentAvatar?.review.message ?? " ")
                     .font(.caption).foregroundStyle(Palette.muted)
                     .accessibilityHidden(currentAvatar == nil)
-                Button(L("用首图提交审核")) { confirmAvatar = true }
+                Button(L("提交首张照片审核")) { confirmAvatar = true }
                     .disabled(avatarBusy || (store.garden?.photos.isEmpty ?? true))
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -360,7 +360,7 @@ struct PhotoDetail: View {
             }.background(Palette.cream).navigationTitle(L("珍藏照片")).navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button(L("关闭")) { dismiss() } }
-                    ToolbarItem(placement: .topBarTrailing) { Button(role: .destructive) { confirm = true } label: { Image(systemName: "trash") }.accessibilityLabel(L("删除照片")) }
+                    ToolbarItem(placement: .navigationBarTrailing) { Button(role: .destructive) { confirm = true } label: { Image(systemName: "trash") }.accessibilityLabel(L("删除照片")) }
                 if store.garden?.photos.first?.id != photo.id {
                     ToolbarItem(placement: .bottomBar) {
                         Button(L("设为相册首图")) {
@@ -406,7 +406,7 @@ struct LettersView: View {
                     }.scrollContentBackground(.hidden).background(Palette.cream)
                 }
             }.navigationTitle(L("写给你的信"))
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { compose = true } label: { Image(systemName: "square.and.pencil").frame(width: 44, height: 44) }.disabled(store.garden == nil || (store.garden?.letters.count ?? 0) >= 100).accessibilityLabel(L("写一封信")) } }
+                .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { compose = true } label: { Image(systemName: "square.and.pencil").frame(width: 44, height: 44) }.disabled(store.garden == nil || (store.garden?.letters.count ?? 0) >= 100).accessibilityLabel(L("写一封信")) } }
                 .sheet(isPresented: $compose) { LetterComposer() }
         }
     }
@@ -419,7 +419,7 @@ struct LetterComposer: View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 18) {
                 Text(L("亲爱的{0}：", store.garden?.name ?? L("你"))).font(.title2.weight(.medium))
-                TextEditor(text: $text).scrollContentBackground(.hidden).font(.body).lineSpacing(7).onChange(of: text) { _, value in text = String(value.prefix(2000)) }
+                TextEditor(text: $text).scrollContentBackground(.hidden).font(.body).lineSpacing(7).onChange(of: text) { value in text = String(value.prefix(2000)) }
                     .overlay(alignment: .topLeading) { if text.isEmpty { Text(L("想你的时候，就写一封信吧……")).foregroundStyle(.secondary).padding(.top, 8).padding(.leading, 5).allowsHitTesting(false) } }
                 Text(L("{0}/2000 · 仅你可见", text.count)).font(.caption).foregroundStyle(Palette.muted)
             }.padding(24).background(Palette.cream).navigationTitle(L("把想念写下来")).navigationBarTitleDisplayMode(.inline)
@@ -675,7 +675,7 @@ struct LetterBoardView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if !embedded { ToolbarItem(placement: .cancellationAction) { Button(L("关闭")) { dismiss() } } }
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .navigationBarTrailing) {
                 Menu {
                     Button(L("刷新")) { Task { await reload() } }
                     if !blocked.isEmpty { Button(L("取消屏蔽所有作者")) { blockedAuthors = "" } }

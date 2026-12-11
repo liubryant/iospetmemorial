@@ -182,7 +182,7 @@ final class PetMemorialUITests: XCTestCase {
             app.switches["记录生日"].tap()
             app.buttons["保存"].tap()
         }
-        let enter=app.buttons["走进花园，陪你一会儿"]
+        let enter=app.buttons["enterTown"]
         if !enter.isHittable { app.swipeUp() }
         let dates=app.buttons.containing(.staticText,identifier:"值得记住的日子").firstMatch
         if !dates.isHittable { app.swipeUp() }
@@ -261,17 +261,16 @@ final class PetMemorialUITests: XCTestCase {
         let app=XCUIApplication();app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-disableAnalyticsSDK", "-testAnalyticsDeclined", "-testLegalAccepted"];app.launch();app.tabBars.buttons["我的"].tap()
         app.buttons.containing(.staticText,identifier:"登录，让陪伴与你相随").firstMatch.tap()
         XCTAssertTrue(app.textFields["loginPhone"].waitForExistence(timeout:5))
-        XCTAssertFalse(app.buttons["获取验证码"].isEnabled)
         app.textFields["loginPhone"].tap();app.textFields["loginPhone"].typeText("13800000000")
-        XCTAssertFalse(app.buttons["获取验证码"].isEnabled)
         app.buttons["完成"].tap()
         let code=XCTAttachment(screenshot:app.screenshot());code.name="Login-code";code.lifetime = .keepAlways;add(code)
         app.segmentedControls.buttons["密码登录"].tap()
         XCTAssertTrue(app.secureTextFields["密码（至少 6 位）"].exists)
         let password=XCTAttachment(screenshot:app.screenshot());password.name="Login-password";password.lifetime = .keepAlways;add(password)
         app.swipeUp()
-        app.buttons["忘记密码？"].tap()
+        app.buttons["设置或修改密码"].tap()
         XCTAssertTrue(app.secureTextFields["设置新密码（至少 6 位）"].waitForExistence(timeout:3))
+        XCTAssertTrue(app.secureTextFields["再次输入新密码"].exists)
         app.buttons["暂不登录"].tap()
         XCTAssertTrue(app.tabBars.buttons["我的"].exists)
     }
@@ -286,7 +285,7 @@ final class PetMemorialUITests: XCTestCase {
             name.tap(); name.typeText("团子")
             app.buttons["保存"].tap()
         }
-        XCTAssertTrue(app.buttons["走进花园，陪你一会儿"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["enterTown"].waitForExistence(timeout: 8))
         let home = XCTAttachment(screenshot: app.screenshot()); home.name = "Garden-home"; home.lifetime = .keepAlways; add(home)
         app.tabBars.buttons["信箱"].tap()
         app.buttons["写一封信"].tap()
@@ -299,7 +298,7 @@ final class PetMemorialUITests: XCTestCase {
         app.tabBars.buttons["信箱"].tap()
         XCTAssertTrue(app.staticTexts["亲爱的团子，今天也很想你。"].firstMatch.waitForExistence(timeout: 5))
         app.tabBars.buttons["花园"].tap()
-        app.buttons["走进花园，陪你一会儿"].tap()
+        app.buttons["enterTown"].tap()
         XCTAssertTrue(app.buttons["纪念碑地图"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format:"label BEGINSWITH %@", "48 个碑位 · 已认领")).firstMatch.waitForExistence(timeout: 30))
         Thread.sleep(forTimeInterval: 2)

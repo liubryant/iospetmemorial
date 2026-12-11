@@ -11,10 +11,11 @@ final class GardenStore: ObservableObject {
     private var revision = 0
     private var pendingSync = false
     private var canWrite = true
-    private let client = BackupClient()
+    private let client: BackupClient
     private var file: URL
     var garden: MemorialGarden? { state.garden }
-    init(fileURL: URL? = nil) {
+    init(fileURL: URL? = nil, client: BackupClient = BackupClient()) {
+        self.client = client
         let dir = fileURL?.deletingLastPathComponent() ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("PetMemorial", isDirectory: true)
         let account = fileURL == nil ? (try? AccountVault.read()) : nil
         file = fileURL ?? dir.appendingPathComponent(account.map { "account-\($0.userId).json" } ?? "garden.json")
@@ -41,6 +42,7 @@ final class GardenStore: ObservableObject {
     private func saveGarden(_ garden: MemorialGarden) throws {
         var next = state
         next.garden = garden
+        next.hasUnbackedChanges = true
         try commit(next)
         revision += 1
         if state.cloudEnabled { Task { await backup() } }
@@ -115,36 +117,11 @@ final class GardenStore: ObservableObject {
                 let version = try await client.save(body, key: key)
                 state.version = version
                 state.lastBackup = Date()
+                state.hasUnbackedChanges = revision != sentRevision
                 persist()
                 if revision != sentRevision { pendingSync = true }
             }
-            notice = L("已安全备份到云端。")
         } catch { pendingSync = false; self.error = error.localizedDescription }
-    }
-    func restore(key: String) async {
-        guard !isSyncing, canWrite else { return }
-        guard (try? AccountVault.read()) == nil else { error = L("已登录账号时无需导入匿名钥匙；请退出账号后恢复游客备份。"); return }
-        let key = key.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard key.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil else { error = L("请填写完整的 64 位备份钥匙。"); return }
-        isSyncing = true
-        defer { isSyncing = false }
-        do {
-            let result = try await client.load(key: key)
-            try BackupKey.write(key)
-            try commit(SavedState(garden: mergingLocalPhotos(into: result.garden), version: result.version, cloudEnabled: true, lastBackup: Date()))
-            revision += 1
-            notice = L("纪念花园已恢复。")
-        } catch { self.error = error.localizedDescription }
-    }
-    func restoreAccountBackup() async {
-        guard !isSyncing,canWrite else { return }
-        do {
-            guard let session=try AccountVault.read() else { throw MemorialError(message:L("请先登录账号")) }
-            isSyncing=true;defer { isSyncing=false }
-            let result=try await client.load(key:BackupKey.read())
-            try commit(SavedState(accountId:session.userId,garden:mergingLocalPhotos(into:result.garden),version:result.version,cloudEnabled:true,lastBackup:Date()))
-            revision+=1;pendingSync=false;notice=L("账号云备份已恢复")
-        } catch { self.error=error.localizedDescription }
     }
     func deleteGarden() async {
         guard !isSyncing, canWrite else { return }
@@ -166,35 +143,60 @@ final class GardenStore: ObservableObject {
         state.avatarSubmitted = true
         persist()
     }
-    private func mergingLocalPhotos(into remote: MemorialGarden) -> MemorialGarden {
-        var restored = Self.cloudGarden(remote)
-        guard let local = garden, local.id == restored.id else { return restored }
-        let remoteIDs = Set(restored.photos.map(\.id))
-        let localPhotos = Dictionary(local.photos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        restored.photos = restored.photos.map { localPhotos[$0.id] ?? $0 } + local.photos.filter { !remoteIDs.contains($0.id) }
-        return restored
+    static func restoredAccountState(from backup: BackupEnvelope, cached: SavedState) throws -> SavedState {
+        if let localGarden = cached.garden {
+            guard backup.version > cached.version else { return cached }
+            // Older manifests don't record whether a local edit was uploaded.
+            let pendingChanges = cached.hasUnbackedChanges ?? true
+            if pendingChanges {
+                throw MemorialError(message: L("云端有更新，本机也有尚未确认备份的改动，已保留本机资料。"))
+            }
+            if localGarden.id != backup.garden.id {
+                throw MemorialError(message: L("云端花园与本机花园不同，已保留本机资料。"))
+            }
+        }
+
+        var restored = cloudGarden(backup.garden)
+        if let local = cached.garden {
+            let remoteIDs = Set(restored.photos.map(\.id))
+            let localPhotos = Dictionary(local.photos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            restored.photos = restored.photos.map { cloudPhoto in
+                guard var localPhoto = localPhotos[cloudPhoto.id], localPhoto.imageData != nil else { return cloudPhoto }
+                localPhoto.caption = cloudPhoto.caption
+                return localPhoto
+            } + local.photos.filter { !remoteIDs.contains($0.id) }
+        }
+        var next = cached
+        next.garden = restored
+        next.version = backup.version
+        next.cloudEnabled = true
+        next.hasUnbackedChanges = false
+        return next
     }
+
     func activateAccount(_ session: AccountSession, adoptGuest: Bool) async throws {
         guard !isSyncing,canWrite else { throw MemorialError(message:L("正在保存资料，请稍后重试")) }
         isSyncing=true; defer { isSyncing=false }
         let directory=file.deletingLastPathComponent()
         let nextFile=directory.appendingPathComponent("account-\(session.userId).json")
-        var next:SavedState
+        var next: SavedState
+        var restoreError: String?
         if adoptGuest && state.accountId == nil {
-            // A previous login may have written an account copy before Keychain failed.
-            // The still-active guest copy is authoritative when finishing that adoption.
-            next=state
-        } else if FileManager.default.fileExists(atPath:nextFile.path) {
-            next=try Self.readState(from:nextFile)
-        } else if adoptGuest { next=state }
-        else {
+            // Prefer guest edits if a previous adoption was interrupted after writing the account copy.
+            next = state
+        } else {
+            let cached = FileManager.default.fileExists(atPath: nextFile.path)
+                ? try Self.readState(from: nextFile) : SavedState()
+            next = cached
             do {
-                let bytes=try await client.request(method:"GET",key:BackupKey.read(),accountToken:session.token)
-                let envelope=try MemorialCoding.decoder.decode(BackupEnvelope.self,from:bytes)
-                next=SavedState(garden:Self.cloudGarden(envelope.garden),version:envelope.version,cloudEnabled:true,lastBackup:Date())
+                let backup = try await client.load(key: BackupKey.read(), accountToken: session.token)
+                next = try Self.restoredAccountState(from: backup, cached: cached)
             } catch let error as MemorialError where error.status == 404 {
-                next=SavedState()
-
+                next.version = 0
+                next.lastBackup = nil
+            } catch {
+                guard cached.garden != nil else { throw error }
+                restoreError = error.localizedDescription
             }
         }
         next.accountId=session.userId
@@ -213,7 +215,7 @@ final class GardenStore: ObservableObject {
         if adoptGuest && file == guestFile {
             Self.removePhotos(Self.photoFiles(in: state))
         }
-        file=nextFile;state=next;revision+=1;pendingSync=false;error=nil
+        file=nextFile;state=next;revision+=1;pendingSync=false;error=restoreError
         notice=adoptGuest ? L("已登录，本机纪念资料和碑位已关联账号") : L("已进入账号的纪念花园；游客资料保持独立")
     }
     func requestAccountDeletion(_ session: AccountSession, code: String, requestID: String) async throws {

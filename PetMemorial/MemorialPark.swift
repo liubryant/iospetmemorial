@@ -59,6 +59,7 @@ enum ForestLayout {
 
 enum ParkLayout {
     static let count = 48
+    static let fountainCenter = SIMD3<Float>(-4.7, 0, 18)
     static func position(_ index: Int) -> SIMD3<Float> {
         let column = index % 6
         let x = column < 3 ? Float(column) * 2.8 - 9 : Float(column - 3) * 2.8 + 3.4
@@ -68,7 +69,8 @@ enum ParkLayout {
     static func isWalkable(_ p: SIMD3<Float>) -> Bool {
         guard abs(p.x) < (p.z > 11 ? 19 : 12), p.z > -19, p.z < 29 else { return false }
         if TownPlace.allCases.filter({ $0 == .memories || $0 == .post }).contains(where: { abs(p.x - $0.center.x) < 3.4 && abs(p.z - $0.center.z) < 2.7 }) { return false }
-        if simd_distance(p, SIMD3<Float>(0,0,18)) < 1.95 { return false }
+        if simd_distance(p, TownPlace.plaza.center) < 1.95 { return false }
+        if simd_distance(p, fountainCenter) < 1.95 { return false }
         let board = TownPlace.board.center
         if abs(p.x - board.x) < 1.7 && abs(p.z - board.z) < 0.6 { return false }
         for x:Float in [-4.7,4.7] {
@@ -83,18 +85,34 @@ enum ParkLayout {
     }
 }
 
+enum ParkAvatarStyle: String, CaseIterable {
+    case christmas
+    case classic
+    case male
+    case female
+
+    var title: String {
+        switch self {
+        case .christmas: L("默认 · 圣诞装")
+        case .classic: L("经典 · 绿衣短发")
+        case .male: L("男生 · 蓝衣短发")
+        case .female: L("女生 · 自然齐肩发")
+        }
+    }
+}
+
 struct MemorialParkScene: UIViewRepresentable {
-    @AppStorage("parkAvatarStyle") private var avatarStyle = "classic"
+    @AppStorage("parkAvatarStyle") private var avatarStyle: ParkAvatarStyle = .christmas
     @ObservedObject var controls: ParkControls
     let garden: MemorialGarden?
     let plots: [PublicMonument]
     var boardAvatars: [Data] = []
-    func makeCoordinator() -> Coordinator { Coordinator(controls) }
+    func makeCoordinator() -> Coordinator { Coordinator(controls, avatarStyle: avatarStyle) }
     func makeUIView(context: Context) -> ARView {
         let view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
         view.renderOptions = [.disableMotionBlur, .disableDepthOfField, .disableCameraGrain]
         context.coordinator.attach(view)
-        context.coordinator.updateAvatar(avatarStyle); context.coordinator.refresh(garden, plots: plots)
+        context.coordinator.refresh(garden, plots: plots)
         context.coordinator.updateBoardAvatars(boardAvatars)
         return view
     }
@@ -133,7 +151,7 @@ struct MemorialParkScene: UIViewRepresentable {
         var strollNorth = true
         let sunlight = DirectionalLight()
         var limbs: [Entity] = []
-        var avatarStyle = "classic"
+        var avatarStyle: ParkAvatarStyle
         var subscription: Cancellable?
         var yaw: Float = 0
         var distance: Float = 10.5
@@ -149,7 +167,11 @@ struct MemorialParkScene: UIViewRepresentable {
         var lampGlow:[ModelEntity] = []
         private var boardAvatarSlots: [ModelEntity] = []
         private var renderedBoardAvatars: [Data]?
-        init(_ controls: ParkControls) { self.controls = controls; self.forest = controls.forest }
+        init(_ controls: ParkControls, avatarStyle: ParkAvatarStyle) {
+            self.controls = controls
+            self.forest = controls.forest
+            self.avatarStyle = avatarStyle
+        }
         func attach(_ view: ARView) {
             self.view = view; view.scene.addAnchor(root)
             root.addChild(camera); root.addChild(monuments); root.addChild(player);root.addChild(pet);root.addChild(affection)
@@ -279,19 +301,22 @@ struct MemorialParkScene: UIViewRepresentable {
             }
             parent.addChild(surface)
         }
-        func updateAvatar(_ style: String) {
-            let valid = ["classic", "male", "female"].contains(style) ? style : "classic"
-            guard valid != avatarStyle else { return }
-            avatarStyle = valid
+        func updateAvatar(_ style: ParkAvatarStyle) {
+            guard style != avatarStyle else { return }
+            avatarStyle = style
             for child in Array(player.children) { child.removeFromParent() }
             limbs.removeAll()
             makePlayer()
         }
         func makePlayer() {
-            let girl = avatarStyle == "female"
+            if avatarStyle == .christmas {
+                makeChristmasPlayer()
+                return
+            }
+            let girl = avatarStyle == .female
             let skin = UIColor(red:0.92,green:0.75,blue:0.59,alpha:1)
             let hair = girl ? UIColor(red:0.35,green:0.22,blue:0.16,alpha:1) : UIColor(red:0.25,green:0.18,blue:0.14,alpha:1)
-            let shirt = girl ? UIColor(red:0.96,green:0.58,blue:0.48,alpha:1) : avatarStyle == "male" ? UIColor(red:0.40,green:0.53,blue:0.67,alpha:1) : UIColor(red:0.40,green:0.59,blue:0.51,alpha:1)
+            let shirt = girl ? UIColor(red:0.96,green:0.58,blue:0.48,alpha:1) : avatarStyle == .male ? UIColor(red:0.40,green:0.53,blue:0.67,alpha:1) : UIColor(red:0.40,green:0.59,blue:0.51,alpha:1)
             sphere(player,[0,1.23,0],[0.34,0.35,0.32],skin)
             sphere(player,[0,1.40,0.02],[0.36,0.24,0.34],hair)
             box(player,[0,0.72,0],[0.48,0.55,0.32],shirt)
@@ -324,6 +349,65 @@ struct MemorialParkScene: UIViewRepresentable {
                 sphere(player,[side*0.12,1.25,-0.29],[0.025,0.035,0.025],.black)
             }
         }
+        private func makeChristmasPlayer() {
+            let red = UIColor(red: 0.77, green: 0.16, blue: 0.23, alpha: 1)
+            let fur = UIColor(red: 1, green: 0.96, blue: 0.86, alpha: 1)
+            let leather = UIColor(red: 0.20, green: 0.15, blue: 0.15, alpha: 1)
+            let gold = UIColor(red: 1, green: 0.73, blue: 0.32, alpha: 1)
+            let skin = UIColor(red: 0.93, green: 0.75, blue: 0.60, alpha: 1)
+            let hair = UIColor(red: 0.25, green: 0.18, blue: 0.14, alpha: 1)
+            let blush = UIColor(red: 0.94, green: 0.56, blue: 0.53, alpha: 1)
+
+            sphere(player, [0, 1.23, 0], [0.34, 0.35, 0.32], skin)
+            sphere(player, [0, 1.40, 0.035], [0.355, 0.22, 0.335], hair)
+            sphere(player, [-0.09, 1.43, -0.17], [0.23, 0.105, 0.16], hair)
+
+            sphere(player, [0, 1.56, 0.025], [0.37, 0.083, 0.35], fur)
+            let hat = Entity()
+            hat.position = [0, 1.58, 0.025]
+            hat.orientation = simd_quatf(angle: -0.23, axis: [0, 0, 1])
+            player.addChild(hat)
+            let cap = ModelEntity(mesh: cone(height: 0.48, radius: 0.305),
+                                  materials: [SimpleMaterial(color: red, roughness: 0.85, isMetallic: false)])
+            cap.position.y = 0.185
+            cap.scale.z = 0.93
+            hat.addChild(cap)
+            sphere(hat, [0, 0.43, 0], [0.09, 0.085, 0.087], fur)
+
+            box(player, [0, 0.73, 0], [0.48, 0.50, 0.33], red)
+            sphere(player, [0, 0.983, 0], [0.235, 0.065, 0.163], fur)
+            box(player, [0, 0.505, 0], [0.49, 0.083, 0.34], fur)
+            box(player, [0, 0.76, -0.163], [0.063, 0.36, 0.036], fur)
+            box(player, [0, 0.633, 0], [0.50, 0.093, 0.349], leather)
+            box(player, [0, 0.633, -0.187], [0.139, 0.111, 0.041], gold)
+            box(player, [0, 0.633, -0.211], [0.079, 0.051, 0.015], leather)
+            for y: Float in [0.77, 0.88] {
+                sphere(player, [0, y, -0.192], [0.024, 0.024, 0.015], gold)
+            }
+
+            for side: Float in [-1, 1] {
+                let leg = Entity()
+                leg.position = [side * 0.135, 0.46, 0]
+                player.addChild(leg)
+                box(leg, [0, -0.125, 0], [0.18, 0.25, 0.19], red)
+                box(leg, [0, -0.24, 0], [0.19, 0.065, 0.20], fur)
+                box(leg, [0, -0.33, 0], [0.19, 0.16, 0.19], leather)
+                sphere(leg, [0, -0.39, -0.046], [0.112, 0.068, 0.158], leather)
+                limbs.append(leg)
+
+                let arm = Entity()
+                arm.position = [side * 0.30, 0.92, 0]
+                player.addChild(arm)
+                box(arm, [0, -0.105, 0], [0.161, 0.30, 0.168], red)
+                box(arm, [0, -0.248, 0], [0.166, 0.077, 0.171], fur)
+                sphere(arm, [0, -0.315, -0.014], [0.077, 0.084, 0.075], leather)
+                limbs.append(arm)
+
+                sphere(player, [side * 0.116, 1.25, -0.295], [0.025, 0.034, 0.024], leather)
+                sphere(player, [side * 0.197, 1.165, -0.25], [0.051, 0.021, 0.024], blush)
+            }
+        }
+
         func cone(height:Float,radius:Float)->MeshResource {
             var positions:[SIMD3<Float>]=[[0,height/2,0],[0,-height/2,0]]
             for i in 0..<12 { let a=Float(i)/12 * .pi*2;positions.append([cos(a)*radius,-height/2,sin(a)*radius]) }
@@ -442,7 +526,7 @@ struct MemorialParkScene: UIViewRepresentable {
             if forest { stepForest(dt); return }
             fountainTime += dt
             fountainAccumulator += dt
-            let nearFountain=simd_distance(player.position,TownPlace.plaza.center)<16
+            let nearFountain=simd_distance(player.position, ParkLayout.fountainCenter) < 16
             let waterInterval:Float = ProcessInfo.processInfo.isLowPowerModeEnabled ? 1.0/20 : 1.0/30
             if nearFountain && !UIAccessibility.isReduceMotionEnabled && fountainAccumulator >= waterInterval {
                 fountainAccumulator = 0
@@ -513,7 +597,10 @@ struct MemorialParkScene: UIViewRepresentable {
         }
         func updateCamera() {
             controls.mapPosition = player.position
-            let target = player.position + [0,0.9,0]
+            // Raise the entrance framing so the plaza centerpiece clears the top controls.
+            let fromEntrance = simd_distance(player.position, TownPlace.plaza.arrival)
+            let entranceWeight: Float = forest ? 0 : max(0, 1 - fromEntrance / 5) * max(0, cos(yaw))
+            let target = player.position + [0, 0.9 + 1.6 * entranceWeight, 0]
             let eye=target+[sin(yaw)*distance,4.6,cos(yaw)*distance]
             camera.look(at:target,from:eye,relativeTo:nil)
             if forest {
@@ -566,7 +653,15 @@ struct MemorialParkScene: UIViewRepresentable {
                     }
                     box(building,[0,0.12,3],[3,0.24,1.2],.white)
                 } else if place == .plaza {
-                    makeFountain(building)
+                    makeChristmasTree(building)
+                    let fountain = Entity()
+                    fountain.name = building.name
+                    fountain.position = ParkLayout.fountainCenter
+                    fountain.components.set(CollisionComponent(shapes: [
+                        ShapeResource.generateBox(size: [3.6, 2.5, 3.6]).offsetBy(translation: [0, 1.25, 0])
+                    ]))
+                    root.addChild(fountain)
+                    makeFountain(fountain)
                 } else if place == .board {
                     let wood = UIColor(red: 0.40, green: 0.27, blue: 0.19, alpha: 1)
                     for x: Float in [-1.48, 1.48] {
@@ -669,6 +764,153 @@ struct MemorialParkScene: UIViewRepresentable {
             guard let mesh=try? MeshResource.generate(from:[descriptor]) else { return }
             parent.addChild(ModelEntity(mesh:mesh,materials:[SimpleMaterial(color:color,roughness:0.65,isMetallic:false)]))
         }
+        private func makeChristmasTree(_ parent: Entity) {
+            let pine = [
+                UIColor(red: 0.16, green: 0.37, blue: 0.27, alpha: 1),
+                UIColor(red: 0.22, green: 0.46, blue: 0.33, alpha: 1),
+                UIColor(red: 0.28, green: 0.51, blue: 0.37, alpha: 1)
+            ]
+            let gold = UIColor(red: 1, green: 0.75, blue: 0.34, alpha: 1)
+            let cream = UIColor(red: 1, green: 0.88, blue: 0.61, alpha: 1)
+            let rose = UIColor(red: 0.73, green: 0.30, blue: 0.35, alpha: 1)
+            let blush = UIColor(red: 0.93, green: 0.57, blue: 0.59, alpha: 1)
+            let teal = UIColor(red: 0.34, green: 0.66, blue: 0.60, alpha: 1)
+            let ornamentColors = [rose, gold, blush, teal]
+            let planter = UIColor(red: 0.52, green: 0.32, blue: 0.23, alpha: 1)
+
+            func addMesh(_ vertices: [SIMD3<Float>], _ indices: [UInt32], material: any RealityKit.Material) {
+                var descriptor = MeshDescriptor()
+                descriptor.positions = MeshBuffers.Positions(vertices)
+                descriptor.primitives = .triangles(indices)
+                if let mesh = try? MeshResource.generate(from: [descriptor]) {
+                    parent.addChild(ModelEntity(mesh: mesh, materials: [material]))
+                }
+            }
+
+            sphere(parent, [0, 0.13, 0], [0.69, 0.16, 0.69], planter)
+            ring(parent, radius: 0.58, y: 0.26, thickness: 0.20, height: 0.25, color: planter)
+            ring(parent, radius: 0.60, y: 0.39, thickness: 0.20, height: 0.09, color: gold)
+            box(parent, [0, 0.61, 0], [0.38, 0.62, 0.38], planter)
+
+            let segments = 32
+            let fullTurn = Float.pi * 2
+            var ribbonVertices: [SIMD3<Float>] = []
+            var ribbonIndices: [UInt32] = []
+            var bulbVertices: [SIMD3<Float>] = []
+            var bulbIndices: [UInt32] = []
+            for tier in 0..<6 {
+                let base = 0.74 + Float(tier) * 0.57
+                let radius = 1.58 - Float(tier) * 0.238
+                let height = 1.23 - Float(tier) * 0.042
+                let offset = Float(tier) * 0.36
+                let profile: [(radius: Float, height: Float)] = [
+                    (0.55, 0), (1, 0.07), (0.92, 0.24), (0.61, 0.55), (0.28, 0.81), (0.015, 1)
+                ]
+                var vertices: [SIMD3<Float>] = []
+                var indices: [UInt32] = []
+                for point in profile {
+                    for step in 0..<segments {
+                        let angle = Float(step) * fullTurn / Float(segments)
+                        let scallop = cos(angle * 8 + offset * 8)
+                        let r = radius * point.radius * (1 + 0.065 * scallop)
+                        let y = base + point.height * height - 0.068 * scallop * point.radius
+                        vertices.append([sin(angle) * r, y, cos(angle) * r])
+                    }
+                }
+                for ringIndex in 0..<(profile.count - 1) {
+                    for step in 0..<segments {
+                        let a = UInt32(ringIndex * segments + step)
+                        let b = UInt32(ringIndex * segments + (step + 1) % segments)
+                        let c = b + UInt32(segments)
+                        let d = a + UInt32(segments)
+                        indices += [a, b, c, a, c, d]
+                    }
+                }
+                // Close the underside so the layered silhouette holds at eye level.
+                let bottom = UInt32(vertices.count)
+                vertices.append([0, base, 0])
+                for step in 0..<segments {
+                    indices += [bottom, UInt32((step + 1) % segments), UInt32(step)]
+                }
+                addMesh(vertices, indices, material: SimpleMaterial(color: pine[tier % pine.count], roughness: 0.9, isMetallic: false))
+
+                let start = UInt32(ribbonVertices.count)
+                for step in 0...segments {
+                    let angle = Float(step) * fullTurn / Float(segments)
+                    let sway = cos(angle * 3 + offset)
+                    let y = base + 0.23 + 0.105 * sway
+                    let scallop = 1 + 0.065 * cos(angle * 8 + offset * 8)
+                    let r = radius * (0.98 - 0.075 * sway) * scallop + 0.055
+                    let halfWidth: Float = tier == 5 ? 0.036 : 0.065
+                    ribbonVertices.append([sin(angle) * (r + 0.025), y - halfWidth, cos(angle) * (r + 0.025)])
+                    ribbonVertices.append([sin(angle) * (r - 0.025), y + halfWidth, cos(angle) * (r - 0.025)])
+                    if step < segments {
+                        let a = start + UInt32(step * 2)
+                        ribbonIndices += [a, a + 2, a + 3, a, a + 3, a + 1]
+                    }
+                }
+
+                let decorationCount = max(4, 10 - tier)
+                for index in 0..<decorationCount {
+                    let angle = Float(index) * fullTurn / Float(decorationCount) + offset
+                    let radial = SIMD3<Float>(sin(angle), 0, cos(angle))
+                    let bulb = radial * (radius * 0.82 + 0.09) + [0, base + 0.42, 0]
+                    let size: Float = tier > 3 ? 0.039 : 0.054
+                    let first = UInt32(bulbVertices.count)
+                    for axis: SIMD3<Float> in [[0, 1, 0], [0, -1, 0], [0, 0, 1], [1, 0, 0], [0, 0, -1], [-1, 0, 0]] {
+                        bulbVertices.append(bulb + axis * size)
+                    }
+                    for side in 0..<4 {
+                        let a = first + UInt32(side + 2)
+                        let b = first + UInt32((side + 1) % 4 + 2)
+                        bulbIndices += [first, a, b, first + 1, b, a]
+                    }
+
+                    if index.isMultiple(of: 2) {
+                        let ballAngle = angle + 0.22
+                        let position = SIMD3<Float>(sin(ballAngle), 0, cos(ballAngle)) * (radius * 0.99 + 0.06) + [0, base + 0.12, 0]
+                        let size = 0.123 - Float(tier) * 0.009
+                        sphere(parent, position, [size, size, size], ornamentColors[(index / 2 + tier) % ornamentColors.count])
+                        box(parent, position + [0, size, 0], [size * 0.57, size * 0.42, size * 0.57], gold)
+                    }
+                }
+            }
+            addMesh(ribbonVertices, ribbonIndices, material: SimpleMaterial(color: cream, roughness: 0.55, isMetallic: false))
+            addMesh(bulbVertices, bulbIndices, material: UnlitMaterial(color: UIColor(red: 1, green: 0.90, blue: 0.64, alpha: 1)))
+
+            // Beveled star with a bright central ridge on each face.
+            let starY: Float = 5.02
+            var starVertices: [SIMD3<Float>] = [[0, starY, 0.14], [0, starY, -0.14]]
+            var starIndices: [UInt32] = []
+            for point in 0..<10 {
+                let angle = Float(point) * fullTurn / 10
+                let radius: Float = point.isMultiple(of: 2) ? 0.47 : 0.21
+                starVertices.append([-sin(angle) * radius, starY + cos(angle) * radius, 0])
+                let a = UInt32(point + 2)
+                let b = UInt32((point + 1) % 10 + 2)
+                starIndices += [0, a, b, 1, b, a]
+            }
+            box(parent, [0, 4.67, 0], [0.07, 0.40, 0.07], gold)
+            addMesh(starVertices, starIndices, material: SimpleMaterial(color: gold, roughness: 0.42, isMetallic: true))
+
+            for (index, angle) in [Float(0.3), 0.79, 1.65, 2.6, 3.52, 4.85, 5.68].enumerated() {
+                let gift = Entity()
+                let distance: Float = index.isMultiple(of: 2) ? 1.12 : 1.47
+                gift.position = [sin(angle) * distance, 0.06, cos(angle) * distance]
+                gift.orientation = simd_quatf(angle: angle + 0.32, axis: [0, 1, 0])
+                parent.addChild(gift)
+                let w: Float = index.isMultiple(of: 2) ? 0.49 : 0.36
+                let h: Float = index.isMultiple(of: 2) ? 0.34 : 0.26
+                box(gift, [0, h / 2, 0], [w, h, w * 0.86], ornamentColors[index % ornamentColors.count])
+                box(gift, [0, h, 0], [w * 1.07, 0.075, w * 0.93], ornamentColors[index % ornamentColors.count])
+                box(gift, [0, h + 0.042, 0], [w * 1.07, 0.013, 0.07], cream)
+                box(gift, [0, h + 0.044, 0], [0.07, 0.013, w * 0.93], cream)
+                for side: Float in [-1, 1] {
+                    sphere(gift, [side * 0.058, h + 0.073, 0], [0.061, 0.031, 0.038], gold)
+                }
+            }
+        }
+
         func makeFountain(_ parent:Entity) {
             let stone=UIColor(red:0.84,green:0.81,blue:0.70,alpha:1)
             let trim=UIColor(red:0.96,green:0.92,blue:0.81,alpha:1)

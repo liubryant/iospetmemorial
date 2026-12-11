@@ -33,6 +33,27 @@ final class AccountTests:XCTestCase {
         }).login(phone:"13800000000",credential:"example",passwordMode:true)
         XCTAssertEqual(result.token,"legacy")
     }
+    func testSettingPasswordAcceptsSuccessWithoutLoginToken() async throws {
+        try await api(response: #"{"code":0,"data":{}}"#, check: { request in
+            XCTAssertEqual(request.url?.path, "/im/bot/set-password")
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
+            let stream = request.httpBodyStream
+            stream?.open()
+            defer { stream?.close() }
+            var body = request.httpBody ?? Data()
+            if let stream {
+                var bytes = [UInt8](repeating: 0, count: 1024)
+                while stream.hasBytesAvailable {
+                    let count = stream.read(&bytes, maxLength: bytes.count)
+                    guard count > 0 else { break }
+                    body.append(contentsOf: bytes.prefix(count))
+                }
+            }
+            let payload = try? JSONDecoder().decode([String: String].self, from: body)
+            XCTAssertEqual(payload, ["phone": "13800000000", "code": "123456", "password": "example"])
+        }).setPassword(phone: "13800000000", code: "123456", password: "example")
+    }
     func testMissingTokenCannotCreateFakeLoggedInState() async {
         do { _=try await api(response:"{\"code\":0,\"data\":{}}").login(phone:"13800000000",credential:"123456",passwordMode:false);XCTFail("must reject missing token") }
         catch { XCTAssertEqual(error.localizedDescription,L("登录接口未返回有效凭证，无法关联纪念园。请稍后重试")) }
@@ -53,7 +74,16 @@ final class AccountTests:XCTestCase {
             if let session=originalSession { try? AccountVault.save(session) } else { try? AccountVault.clear() }
             try? FileManager.default.removeItem(at:directory)
         }
-        let store=GardenStore(fileURL:directory.appendingPathComponent("garden.json"))
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [AccountURLProtocol.self]
+        AccountURLProtocol.handler = { request in
+            XCTAssertEqual(request.httpMethod, "GET")
+            XCTAssertEqual(request.url?.path, "/api/petmemorial/garden")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "X-App-Token"), "test-only")
+            return (404, Data(#"{"message":"No backup"}"#.utf8))
+        }
+        let client = BackupClient(network: URLSession(configuration: configuration))
+        let store = GardenStore(fileURL: directory.appendingPathComponent("garden.json"), client: client)
         store.setGarden(MemorialGarden(name:"私密伙伴",species:"dog",story:"我的回忆"));store.addLetter("不能让其他账号看到")
         let session=AccountSession(userId:"99123",phone:"13800000000",token:"test-only")
         var interruptedCopy=SavedState();interruptedCopy.garden=MemorialGarden(name:"登录中断前的旧副本",species:"cat",story:"")

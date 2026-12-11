@@ -123,6 +123,17 @@ struct PillButton: ButtonStyle {
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
     }
 }
+extension View {
+    @ViewBuilder
+    func bounceOnChange<Value: Equatable>(of value: Value) -> some View {
+        if #available(iOS 17.0, *) {
+            symbolEffect(.bounce, value: value)
+        } else {
+            self
+        }
+    }
+}
+
 struct RootView: View {
     @ObservedObject private var analytics = AppAnalytics.shared
     @EnvironmentObject private var store: GardenStore
@@ -134,7 +145,7 @@ struct RootView: View {
     private var reminderIdentity:String { "\(store.state.accountId ?? "guest")|\(store.garden?.id ?? "")|\(store.garden?.name ?? "")|\(store.garden?.birthday?.timeIntervalSince1970 ?? 0)|\(store.garden?.memorialDate?.timeIntervalSince1970 ?? 0)" }
     var body: some View {
         TabView(selection: $tab) {
-            HomeView(immersive: $townPresented, townShortcutRequest: townShortcutRequest)
+            HomeView(immersive: $townPresented, townShortcutRequest: townShortcutRequest, isVisible: tab == 0)
                 .tabItem { Label(L("花园"), systemImage: "leaf") }.tag(0)
             PhotosView().tabItem { Label(L("相册"), systemImage: "photo.on.rectangle.angled") }.tag(1)
             LettersView().tabItem { Label(L("信箱"), systemImage: "envelope") }.tag(2)
@@ -145,12 +156,13 @@ struct RootView: View {
             analytics.startIfConsented()
             analytics.record(.home)
         }
-        .onChange(of: tab) { _, value in
+        .onChange(of: tab) { value in
             analytics.record([AppAnalytics.Event.home, .photos, .letters, .settings][value])
         }
         .task(id:reminderIdentity) { await MemorialReminders.sync(store.garden,account:store.state.accountId) }
-        .onChange(of: homeScreenActions.pendingAction, initial: true) { _, _ in openHomeScreenAction() }
-        .onChange(of: scenePhase) { _, phase in
+        .onAppear { openHomeScreenAction() }
+        .onChange(of: homeScreenActions.pendingAction) { _ in openHomeScreenAction() }
+        .onChange(of: scenePhase) { phase in
             guard phase == .active else { return }
             openHomeScreenAction()
             Task { await MemorialReminders.sync(store.garden, account: store.state.accountId) }
@@ -187,6 +199,7 @@ struct RootView: View {
 struct HomeView: View {
     @Binding var immersive: Bool
     let townShortcutRequest: Int
+    let isVisible: Bool
 
     @EnvironmentObject private var store: GardenStore
     @State private var edit = false
@@ -214,7 +227,8 @@ struct HomeView: View {
                                 if immersive, let image=gardenPreview {
                                     Image(uiImage:image).resizable().scaledToFill()
                                 } else {
-                                    GardenSceneView(previewCapture:previewCapture,garden:store.garden,onTap:interact)
+                                    GardenSceneView(previewCapture: previewCapture, isVisible: isVisible && !immersive && !edit && !dates,
+                                                    garden: store.garden, onTap: interact)
                                 }
                             }.frame(height:min(geometry.size.width*1.12,470)).clipped()
                             VStack(alignment: .leading, spacing: 6) {
@@ -320,7 +334,7 @@ struct GardenEditor: View {
         NavigationStack {
             Form {
                 Section(L("记住你的名字")) {
-                    TextField(L("宠物名字（最多 30 字）"), text: $name).onChange(of: name) { _, value in name = String(value.prefix(30)) }
+                    TextField(L("宠物名字（最多 30 字）"), text: $name).onChange(of: name) { value in name = String(value.prefix(30)) }
                     Picker(L("伙伴"), selection: $species) { Text(L("猫咪")).tag("cat"); Text(L("狗狗")).tag("dog") }.pickerStyle(.segmented)
                 }
                 Section(L("值得记住的日子")) {
@@ -335,7 +349,7 @@ struct GardenEditor: View {
                         DatePicker(L("告别日期"), selection: $memorialDate, in: ...Date(), displayedComponents: .date)
                     }
                 }
-                Section { TextEditor(text: $story).frame(minHeight: 120).onChange(of: story) { _, value in story = String(value.prefix(500)) } } header: { Text(L("我们的故事")) } footer: { Text(L("{0}/500 · 可以写下它的小习惯、喜欢的食物，或最想记住的瞬间。", story.count)) }
+                Section { TextEditor(text: $story).frame(minHeight: 120).onChange(of: story) { value in story = String(value.prefix(500)) } } header: { Text(L("我们的故事")) } footer: { Text(L("{0}/500 · 可以写下它的小习惯、喜欢的食物，或最想记住的瞬间。", story.count)) }
                 Section { Text(L("资料和照片默认仅保存在本机。开启云备份前，会再次征求你的同意。此处的小动物是纪念形象，不是由照片重建的真实宠物。")) .font(.footnote).foregroundStyle(.secondary) }
             }.navigationTitle(original == nil ? L("创建纪念花园") : L("纪念资料")).navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -380,7 +394,7 @@ enum PlazaReviewPolicy {
 }
 
 struct ImmersiveGarden: View {
-    @AppStorage("parkAvatarStyle") private var avatarStyle = "classic"
+    @AppStorage("parkAvatarStyle") private var avatarStyle: ParkAvatarStyle = .christmas
     @AppStorage("plazaSoundSelection") private var plazaSoundID = PlazaSound.defaultSound.rawValue
     @EnvironmentObject private var store: GardenStore
     @Environment(\.dismiss) private var dismiss
@@ -439,9 +453,9 @@ struct ImmersiveGarden: View {
                     Spacer()
                     Menu {
                         Picker(L("人物形象"), selection: $avatarStyle) {
-                            Text(L("默认 · 绿衣短发")).tag("classic")
-                            Text(L("男生 · 蓝衣短发")).tag("male")
-                            Text(L("女生 · 自然齐肩发")).tag("female")
+                            ForEach(ParkAvatarStyle.allCases, id: \.self) { style in
+                                Text(style.title).tag(style)
+                            }
                         }
                         if !controls.forest { Button(L("进入回忆森林")) { controls.forestRequested=true } }
                         Button(L("刷新碑位")) { Task { await park.refresh() } }
@@ -533,8 +547,8 @@ struct ImmersiveGarden: View {
             .sheet(isPresented:Binding(get:{controls.forestDetail != nil},set:{if !$0 {controls.forestDetail=nil}})) {
                 ForestMemoryView(target:controls.forestDetail ?? "tree")
             }
-            .onChange(of:controls.forestDetail) { _,_ in syncActivity() }
-            .onChange(of:controls.forestRequested) { _,_ in
+            .onChange(of:controls.forestDetail) { _ in syncActivity() }
+            .onChange(of:controls.forestRequested) { _ in
                 showMap=false; controls.venue=nil;controls.selected=nil;controls.forestDetail=nil
                 controls.active=false;controls.movement = .zero;controls.autoWalk=false
                 switching=true
@@ -548,18 +562,18 @@ struct ImmersiveGarden: View {
                 controls.petMessage=nil;controls.forestAction=nil
                 switching=false;syncActivity()
             }
-            .onChange(of:controls.venue) { previous, next in
+            .onChange(of:controls.venue) { [previous = controls.venue] next in
                 syncActivity()
                 if next == nil && (previous == .board || previous == .plaza) { boardRefresh += 1 }
             }
-            .onChange(of:scenePhase) { _, _ in syncActivity(); boardRefresh += 1 }
-            .onChange(of:controls.selected) { _, _ in syncActivity() }
+            .onChange(of:scenePhase) { _ in syncActivity(); boardRefresh += 1 }
+            .onChange(of:controls.selected) { _ in syncActivity() }
             .onAppear { AppAnalytics.shared.record(.town) }
-            .onChange(of:controls.forest) { _, forest in
+            .onChange(of:controls.forest) { forest in
                 AppAnalytics.shared.record(forest ? .forest : .town)
                 boardRefresh += 1
             }
-            .onChange(of:showMap) { _, _ in syncActivity() }
+            .onChange(of:showMap) { _ in syncActivity() }
             .onDisappear { controls.active = false; controls.movement = .zero; plazaAudio.stop() }
             .task(id: plazaReviewGardenID) {
                 guard let gardenID = plazaReviewGardenID else { return }
@@ -796,7 +810,7 @@ private struct TownAtlasArtwork: View {
             line([13.4,16.4],[13.4,17.1],Color.brown.opacity(0.6),1.5)
             for xy:SIMD2<Float> in [[-14,-17],[14,-15],[-14,-4],[14,2],[-16,12],[16,15],[-16,25]] { tree(xy.x,xy.y) }
             for xy:SIMD2<Float> in [[10,25],[13,24],[16,26],[11,28],[15,29]] { tree(xy.x,xy.y,true) }
-            ctx.draw(Text("N ↑").font(.system(size:11,weight:.medium)).foregroundStyle(Palette.muted.opacity(0.65)),at:CGPoint(x:size.width-25,y:24))
+            ctx.draw(Text("N ↑").font(.system(size:11,weight:.medium)).foregroundColor(Palette.muted.opacity(0.65)),at:CGPoint(x:size.width-25,y:24))
         }
     }
 }
@@ -816,7 +830,7 @@ struct TownVenueView: View {
                     ZStack {
                         LinearGradient(colors:[Palette.green.opacity(0.85),Color(red:0.64,green:0.73,blue:0.57)],startPoint:.topLeading,endPoint:.bottomTrailing)
                         VStack(spacing:18) {
-                            Image(systemName:sent ? "envelope.badge.shield.half.filled":place.icon).font(.system(size:58,weight:.ultraLight)).symbolEffect(.bounce,value:sent)
+                            Image(systemName:sent ? "envelope.badge.shield.half.filled":place.icon).font(.system(size:58,weight:.ultraLight)).bounceOnChange(of: sent)
                             Text(sent ? L("信已放进你的私密信箱"):place.title).font(.system(size:28,weight:.medium,design:.serif))
                             Text(place.detail).font(.subheadline).multilineTextAlignment(.center)
                         }.foregroundStyle(.white).padding(24)
@@ -860,7 +874,9 @@ struct TownVenueView: View {
         }.tint(Palette.green)
             .sheet(isPresented:$editor) { GardenEditor(garden:store.garden) }
             .sheet(isPresented:$composer) { LetterComposer() }
-            .onChange(of:store.garden?.letters.count) { old,new in if (new ?? 0)>(old ?? 0) { withAnimation { sent=true } } }
+            .onChange(of: store.garden?.letters.count ?? 0) { [previous = store.garden?.letters.count ?? 0] count in
+                if count > previous { withAnimation { sent = true } }
+            }
     }
     private func travel(_ destination:TownPlace) { controls.destination=destination.arrival;dismiss() }
 }

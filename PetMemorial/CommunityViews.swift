@@ -99,10 +99,10 @@ struct ParkDirectoryView: View {
                 }.padding(20)
             }.background(Palette.cream).foregroundStyle(Palette.ink)
                 .searchable(text:$query,prompt:L("搜索名字或碑号"))
-                .onChange(of:query) { _,value in if !value.isEmpty { showSlots=false } }
-                .onChange(of:filter) { _,_ in showSlots=false }
+                .onChange(of:query) { value in if !value.isEmpty { showSlots=false } }
+                .onChange(of:filter) { _ in showSlots=false }
                 .navigationTitle(L("寻找伙伴")).navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement:.topBarLeading) { Button { showSlots.toggle();query="" } label: { Label(showSlots ? L("伙伴列表"):L("碑位地图"),systemImage:showSlots ? "list.bullet":"square.grid.3x3") } };ToolbarItem(placement:.confirmationAction) { Button(L("完成")) { dismiss() } } }
+                .toolbar { ToolbarItem(placement:.navigationBarLeading) { Button { showSlots.toggle();query="" } label: { Label(showSlots ? L("伙伴列表"):L("碑位地图"),systemImage:showSlots ? "list.bullet":"square.grid.3x3") } };ToolbarItem(placement:.confirmationAction) { Button(L("完成")) { dismiss() } } }
                 .refreshable { await park.refresh();await community.loadFavorites() }
                 .task { await community.loadFavorites() }
         }.tint(Palette.green)
@@ -159,7 +159,7 @@ struct MonumentCommunityView: View {
         return Button {
             Task { if await community.send(kind,id:id) { withAnimation(.spring(response:0.3)) { pulse.toggle() };onUpdate() } }
         } label: {
-            VStack(spacing:8) { Image(systemName:sent ? "checkmark.circle.fill":symbol).font(.title2).symbolEffect(.bounce,value:pulse);Text(sent ? L("今日已送出"):title).font(.subheadline.weight(.medium)) }
+            VStack(spacing:8) { Image(systemName:sent ? "checkmark.circle.fill":symbol).font(.title2).bounceOnChange(of: pulse);Text(sent ? L("今日已送出"):title).font(.subheadline.weight(.medium)) }
                 .frame(maxWidth:.infinity).padding(.vertical,18).foregroundStyle(kind=="flower" ? Palette.green:Color(red:0.65,green:0.42,blue:0.17)).background(kind=="flower" ? Palette.green.opacity(0.09):Color.orange.opacity(0.09),in:RoundedRectangle(cornerRadius:18))
         }.disabled(sent || community.busy || !community.loaded).accessibilityIdentifier("tribute-\(kind)")
     }

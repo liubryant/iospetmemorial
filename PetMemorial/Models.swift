@@ -72,6 +72,7 @@ struct SavedState: Codable {
     var cloudEnabled = false
     var lastBackup: Date?
     var avatarSubmitted: Bool?
+    var hasUnbackedChanges: Bool?
 }
 enum MemorialCoding {
     static var encoder: JSONEncoder {

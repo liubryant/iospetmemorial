@@ -49,7 +49,7 @@ final class PetMemorialTests: XCTestCase {
     @MainActor func testForestTeardownReleasesSceneAndKeepsOnlyPose() {
         let controls=ParkControls();controls.forest=true
         let view=ARView(frame:.zero,cameraMode:.nonAR,automaticallyConfigureSession:false)
-        var scene:MemorialParkScene.Coordinator? = MemorialParkScene.Coordinator(controls)
+        var scene:MemorialParkScene.Coordinator? = MemorialParkScene.Coordinator(controls, avatarStyle: .christmas)
         weak var released=scene
         scene!.attach(view)
         scene!.player.position=[7.3,0,0];scene!.yaw=0.7;scene!.distance=6
@@ -65,18 +65,26 @@ final class PetMemorialTests: XCTestCase {
     }
 
     @MainActor func testAppearanceSwitchPreservesPlayerAndDoesNotAccumulateGeometry() {
-        let scene = MemorialParkScene.Coordinator(ParkControls())
+        let scene = MemorialParkScene.Coordinator(ParkControls(), avatarStyle: .classic)
         scene.makePlayer()
         scene.player.position = [2,0,24]
         let originalCount = scene.player.children.count
-        scene.updateAvatar("female")
+        scene.updateAvatar(.female)
         XCTAssertGreaterThan(scene.player.children.count, originalCount)
         XCTAssertEqual(scene.player.position, SIMD3<Float>(2,0,24))
         XCTAssertEqual(scene.limbs.count, 4)
-        scene.updateAvatar("male")
+        scene.updateAvatar(.male)
         XCTAssertEqual(scene.player.children.count, originalCount)
-        scene.updateAvatar("unknown")
-        XCTAssertEqual(scene.avatarStyle, "classic")
+        scene.updateAvatar(.christmas)
+        XCTAssertEqual(scene.avatarStyle, .christmas)
+        let christmasCount = scene.player.children.count
+        XCTAssertGreaterThan(christmasCount, originalCount)
+        XCTAssertEqual(scene.limbs.count, 4)
+        XCTAssertEqual(scene.player.position, SIMD3<Float>(2,0,24))
+        scene.updateAvatar(.classic)
+        XCTAssertEqual(scene.player.children.count, originalCount)
+        scene.updateAvatar(.christmas)
+        XCTAssertEqual(scene.player.children.count, christmasCount)
         scene.makePet("cat")
         let catCount = scene.pet.children.count
         scene.makePet("dog")
@@ -130,6 +138,44 @@ final class PetMemorialTests: XCTestCase {
         let cards=try JSONDecoder().decode([PublicMonument].self,from:data)
         XCTAssertNil(cards.first?.publicId);XCTAssertNil(cards.first?.flowers)
     }
+    @MainActor
+    func testAccountBackupRestoresNewerCloudDataAndKeepsLocalPhotos() throws {
+        var local = MemorialGarden(id: "garden", name: "Old name", species: "cat", story: "")
+        let localFirst = MemoryPhoto(id: "photo", imageBase64: "aW1hZ2U=", caption: "Old caption")
+        let localOnly = MemoryPhoto(id: "second", imageBase64: "YW5vdGhlcg==", caption: "Only on this phone")
+        local.photos = [localFirst, localOnly]
+        var cloud = local
+        cloud.name = "Cloud name"
+        cloud.letters = [MemoryLetter(text: "Letter from another phone")]
+        cloud.photos = [MemoryPhoto(id: localFirst.id, imageBase64: "Y2xvdWQ=", caption: "Cloud caption")]
+        let cached = SavedState(accountId: "42", garden: local, version: 2, cloudEnabled: true, hasUnbackedChanges: false)
+        let restored = try GardenStore.restoredAccountState(from: BackupEnvelope(version: 3, garden: cloud), cached: cached)
+        XCTAssertEqual(restored.version, 3)
+        XCTAssertEqual(restored.garden?.name, cloud.name)
+        XCTAssertEqual(restored.garden?.letters, cloud.letters)
+        XCTAssertEqual(restored.garden?.photos.map(\.id), [localFirst.id, localOnly.id])
+        XCTAssertEqual(restored.garden?.photos.first?.imageData, localFirst.imageData)
+        XCTAssertEqual(restored.garden?.photos.first?.caption, "Cloud caption")
+    }
+
+    @MainActor
+    func testAccountBackupRestoresOnNewPhoneAndRespectsCachedEdits() throws {
+        let cloud = MemorialGarden(id: "garden", name: "Backed up name", species: "cat", story: "")
+        let envelope = BackupEnvelope(version: 3, garden: cloud)
+        let recovered = try GardenStore.restoredAccountState(from: envelope, cached: SavedState())
+        XCTAssertEqual(recovered.garden, cloud)
+        XCTAssertTrue(recovered.cloudEnabled)
+
+        var edited = cloud
+        edited.name = "Unbacked local edit"
+        var cached = SavedState(accountId: "42", garden: edited, version: 3, cloudEnabled: true, hasUnbackedChanges: true)
+        XCTAssertEqual(try GardenStore.restoredAccountState(from: envelope, cached: cached).garden, edited)
+        cached.version = 2
+        XCTAssertThrowsError(try GardenStore.restoredAccountState(from: envelope, cached: cached))
+        cached.hasUnbackedChanges = nil
+        XCTAssertThrowsError(try GardenStore.restoredAccountState(from: envelope, cached: cached))
+    }
+
     func testBackupRoundTripPreservesChineseLettersPhotosAndDates() throws {
         var garden = MemorialGarden(name: "团子", species: "cat", story: "一起看过的每一次日落。")
         garden.memorialDate = Date(timeIntervalSince1970: 1_700_000_000)
@@ -179,6 +225,7 @@ final class PetMemorialTests: XCTestCase {
         let body = try BackupClient().backupBody(BackupEnvelope(version: 0, garden: XCTUnwrap(reopened.garden)))
         let uploaded = try MemorialCoding.decoder.decode(BackupEnvelope.self, from: body)
         XCTAssertEqual(uploaded.garden.photos.count, 1)
+        XCTAssertEqual(uploaded.garden.archivedPhotoCaptions?.map(\.id), photos.prefix(6).map(\.id))
         XCTAssertEqual(uploaded.garden.photos.first?.imageBase64, compressed.base64EncodedString())
         XCTAssertNil(uploaded.garden.photos.first?.localImageID)
         reopened.update { $0.photos.removeLast() }

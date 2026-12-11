@@ -1,6 +1,242 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "换手机时，登录同一账号即可自动恢复云备份。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "على هاتف جديد، سجّل الدخول بالحساب نفسه لاستعادة نسختك الاحتياطية السحابية تلقائيًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich auf einem neuen Gerät mit demselben Konto an, um dein Cloud-Backup automatisch wiederherzustellen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On a new phone, sign in with the same account to restore your cloud backup automatically."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En un teléfono nuevo, inicia sesión con la misma cuenta para restaurar automáticamente tu copia en la nube."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur un nouveau téléphone, connectez-vous au même compte pour restaurer automatiquement votre sauvegarde cloud."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい端末で同じアカウントにログインすると、クラウドのバックアップが自動で復元されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 휴대전화에서 같은 계정으로 로그인하면 클라우드 백업이 자동으로 복원됩니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "换手机时，登录同一账号即可自动恢复云备份。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "換手機時，登入同一帳戶即可自動還原雲端備份。"
+          }
+        }
+      }
+    },
+    "云端有更新，本机也有尚未确认备份的改动，已保留本机资料。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "النسخة السحابية أحدث وقد توجد تغييرات محلية غير منسوخة احتياطيًا. تم الاحتفاظ ببيانات هذا الجهاز."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Cloud-Backup ist neuer. Lokale Änderungen sind möglicherweise noch nicht gesichert. Deine lokalen Daten wurden beibehalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The cloud backup is newer, and local changes may still need backing up. Your local data was kept."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia en la nube es más reciente y podría haber cambios locales sin guardar. Se han conservado tus datos locales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sauvegarde cloud est plus récente. Des modifications locales peuvent rester à sauvegarder. Vos données locales sont conservées."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クラウドに新しいバックアップがあり、端末にも未バックアップの変更がある可能性があります。端末のデータを保持しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클라우드 백업이 더 최신이며, 기기에 아직 백업되지 않은 변경 사항이 있을 수 있습니다. 기기 데이터를 보존했습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "云端有更新，本机也有尚未确认备份的改动，已保留本机资料。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雲端備份有更新，本機亦有可能尚未備份的更改，已保留本機資料。"
+          }
+        }
+      }
+    },
+    "云端花园与本机花园不同，已保留本机资料。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحتوي النسخة السحابية على حديقة مختلفة. تم الاحتفاظ ببيانات هذا الجهاز."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Cloud-Backup enthält einen anderen Garten. Deine lokalen Daten wurden beibehalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The cloud backup contains a different garden. Your local data was kept."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia en la nube contiene otro jardín. Se han conservado tus datos locales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sauvegarde cloud contient un autre jardin. Vos données locales sont conservées."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クラウドには別の庭園が保存されています。この端末のデータを保持しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클라우드 백업에 다른 정원이 있습니다. 기기 데이터를 보존했습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "云端花园与本机花园不同，已保留本机资料。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雲端花園與本機花園不同，已保留本機資料。"
+          }
+        }
+      }
+    },
+    "将备份宠物资料、信件、最多 6 张照片的说明和相册首张照片。首张照片通过审核后可恢复，其余图片保留在本机。登录同一账号即可恢复私密备份。云备份通过 HTTPS 传输，未采用端到端加密。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يشمل النسخ الاحتياطي بيانات الحيوان الأليف والرسائل وأوصاف ما يصل إلى ست صور وأول صورة في الألبوم. يمكن استعادة الصورة الأولى بعد المراجعة. تبقى الصور الأخرى على الجهاز. سجّل الدخول بالحساب نفسه لاستعادة نسختك الخاصة. تُنقل عبر HTTPS من دون تشفير تام بين الطرفين."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesichert werden Tierdaten, Briefe, Beschreibungen zu bis zu sechs Fotos und das erste Albumfoto. Das erste Foto kann nach Freigabe wiederhergestellt werden. Weitere Bilder bleiben auf diesem Gerät. Melde dich zur Wiederherstellung mit demselben Konto an. Die Übertragung erfolgt per HTTPS ohne Ende-zu-Ende-Verschlüsselung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backup includes pet details, letters, captions for up to six photos, and the first album photo. The first photo can be restored after review. Other images stay on this device. Sign in with the same account to restore your private backup. It is transferred over HTTPS and is not end-to-end encrypted."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se guardan los datos de la mascota, las cartas, hasta seis descripciones y la primera foto del álbum. La primera foto se puede restaurar tras su aprobación. Las demás imágenes permanecen en el dispositivo. Inicia sesión en la misma cuenta para restaurar la copia privada. Se transfiere mediante HTTPS, sin cifrado de extremo a extremo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sauvegarde inclut la fiche de votre animal, les lettres, jusqu’à six légendes et la première photo de l’album. Cette photo peut être restaurée après validation. Les autres images restent sur cet appareil. Connectez-vous au même compte pour restaurer votre sauvegarde privée. Le transfert utilise HTTPS, sans chiffrement de bout en bout."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ペットの情報、手紙、最大6枚の写真の説明とアルバムの最初の1枚を保存します。最初の写真は承認後に復元できます。他の画像は端末に残ります。同じアカウントでログインすると非公開のバックアップを復元できます。転送は HTTPS を使用し、エンドツーエンド暗号化は行われません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "반려동물 정보, 편지, 사진 설명 최대 6개와 앨범 첫 사진이 백업됩니다. 첫 사진은 심사 후 복원할 수 있으며 나머지 이미지는 기기에 보관됩니다. 같은 계정으로 로그인하면 비공개 백업을 복원할 수 있습니다. HTTPS로 전송되며 종단 간 암호화가 적용되지 않습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将备份宠物资料、信件、最多 6 张照片的说明和相册首张照片。首张照片通过审核后可恢复，其余图片保留在本机。登录同一账号即可恢复私密备份。云备份通过 HTTPS 传输，未采用端到端加密。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將備份寵物資料、信件、最多 6 張相片的說明和相簿首張相片。首張相片通過審核後可還原，其餘圖片保留在本機。登入同一帳戶即可還原私人備份。雲端備份透過 HTTPS 傳輸，並未使用端對端加密。"
+          }
+        }
+      }
+    },
     "请先阅读并勾选同意《用户协议》和《隐私政策》。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10581,65 +10817,6 @@
         }
       }
     },
-    "在系统设置中更改语言" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تغيير اللغة في إعدادات النظام"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ändern Sie die Sprache in den Systemeinstellungen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change language in system settings"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambiar idioma en la configuración del sistema"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Changer la langue dans les paramètres système"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "システム設定で言語を変更する"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "시스템 설정에서 언어 변경"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在系统设置中更改语言"
-          }
-        },
-        "zh-Hant-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在系統設定中更改語言"
-          }
-        }
-      }
-    },
     "在纪念碑详情中轻触爱心，\n下次就能很快找到它。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13114,65 +13291,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已備份的相片說明"
-          }
-        }
-      }
-    },
-    "已安全备份到云端。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تم نسخها احتياطيًا بشكل آمن إلى السحابة."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sicher in der Cloud gesichert."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Securely backed up to the cloud."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia de seguridad segura en la nube."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sauvegarde sécurisée sur le cloud."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "クラウドに安全にバックアップ。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "클라우드에 안전하게 백업됩니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已安全备份到云端。"
-          }
-        },
-        "zh-Hant-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已安全備份到雲端。"
           }
         }
       }
@@ -22145,55 +22263,55 @@
         }
       }
     },
-    "用首图提交审核" : {
+    "提交首张照片审核" : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إرسال أول صورة للمراجعة"
+            "value" : "إرسال أول صورة في الألبوم للمراجعة"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erstes Foto zur Prüfung einreichen"
+            "value" : "Erstes Albumfoto zur Prüfung einreichen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Submit first photo for review"
+            "value" : "Submit first album photo for review"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enviar la primera foto a revisión"
+            "value" : "Enviar la primera foto del álbum a revisión"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Soumettre la première photo"
+            "value" : "Envoyer la première photo de l’album pour examen"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先頭の写真を審査に提出"
+            "value" : "アルバムの最初の写真を審査に提出"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "첫 사진 검토 요청"
+            "value" : "앨범 첫 사진 심사 요청"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用首图提交审核"
+            "value" : "提交首张照片审核"
           }
         },
         "zh-Hant-HK" : {
@@ -22794,61 +22912,61 @@
         }
       }
     },
-    "相册首图将上传到服务器。审核通过后才会显示，公开纪念碑需另行确认发布。" : {
+    "相册中的第一张照片将上传审核，通过后显示为纪念头像。公开纪念碑时，仍需单独确认发布。" : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ستُرفع أول صورة في الألبوم وتظهر بعد الموافقة. يتطلب نشرها على النصب التذكاري تأكيداً منفصلاً."
+            "value" : "سيتم رفع أول صورة من ألبومك للمراجعة وعرضها كصورة تذكارية بعد الموافقة. يتطلب نشر النصب التذكاري للعامة تأكيدًا منفصلاً."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das erste Albumfoto wird hochgeladen und nach Freigabe angezeigt. Die Veröffentlichung auf einem Denkmal muss separat bestätigt werden."
+            "value" : "Das erste Foto im Album wird zur Prüfung hochgeladen und nach der Freigabe als Gedenkavatar angezeigt. Ein öffentliches Denkmal musst du separat bestätigen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The first album photo will be uploaded and displayed after approval. Publishing it on a memorial requires separate confirmation."
+            "value" : "The first photo in your album will be uploaded for review and shown as the memorial avatar once approved. Publishing a public memorial requires separate confirmation."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La primera foto del álbum se subirá y se mostrará tras su aprobación. Publicarla en un monumento requiere otra confirmación."
+            "value" : "La primera foto del álbum se subirá para revisión. Cuando se apruebe, se mostrará como avatar conmemorativo. Para publicar el monumento, tendrás que confirmarlo por separado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La première photo de l’album sera envoyée et affichée après approbation. Sa publication sur un monument doit être confirmée séparément."
+            "value" : "La première photo de l’album sera envoyée pour examen, puis affichée comme avatar commémoratif après validation. La publication du mémorial nécessite une confirmation distincte."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アルバムの先頭写真をアップロードし、承認後に表示します。記念碑での公開には別途確認が必要です。"
+            "value" : "アルバムの最初の写真をアップロードして審査します。承認されると、メモリアルのアバターとして表示されます。記念碑の公開には別途確認が必要です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "앨범의 첫 사진을 업로드하고 승인 후 표시합니다. 기념비 공개는 별도로 확인해야 합니다."
+            "value" : "앨범의 첫 사진을 심사용으로 업로드합니다. 승인되면 추모 프로필 사진으로 표시됩니다. 추모비를 공개하려면 별도로 확인해야 합니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "相册首图将上传到服务器。审核通过后才会显示，公开纪念碑需另行确认发布。"
+            "value" : "相册中的第一张照片将上传审核，通过后显示为纪念头像。公开纪念碑时，仍需单独确认发布。"
           }
         },
         "zh-Hant-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "相簿首張相片將上載，通過審核後才會顯示。公開紀念碑須另外確認發佈。"
+            "value" : "相簿中的第一張相片將上傳審核，通過後顯示為紀念頭像。公開紀念碑時，仍須另外確認發佈。"
           }
         }
       }
@@ -25921,6 +26039,360 @@
         }
       }
     },
+    "设置或修改密码" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعيين كلمة المرور أو تغييرها"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort festlegen oder ändern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set or change password"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Establecer o cambiar contraseña"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Définir ou modifier le mot de passe"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パスワードを設定・変更"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비밀번호 설정 또는 변경"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置或修改密码"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定或更改密碼"
+          }
+        }
+      }
+    },
+    "再次输入新密码" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أعد إدخال كلمة المرور الجديدة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Passwort erneut eingeben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Re-enter new password"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repite la nueva contraseña"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmer le nouveau mot de passe"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいパスワードを再入力"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 비밀번호 다시 입력"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次输入新密码"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次輸入新密碼"
+          }
+        }
+      }
+    },
+    "两次输入的密码不一致" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كلمتا المرور غير متطابقتين"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Passwörter stimmen nicht überein"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwords do not match"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las contraseñas no coinciden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les mots de passe ne correspondent pas"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パスワードが一致しません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비밀번호가 일치하지 않습니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "两次输入的密码不一致"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兩次輸入的密碼不一致"
+          }
+        }
+      }
+    },
+    "保存密码" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حفظ كلمة المرور"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort speichern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save password"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar contraseña"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer le mot de passe"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パスワードを保存"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비밀번호 저장"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存密码"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存密碼"
+          }
+        }
+      }
+    },
+    "密码已保存，可使用新密码登录。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم حفظ كلمة المرور. يمكنك تسجيل الدخول بكلمة المرور الجديدة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Passwort wurde gespeichert. Du kannst dich mit dem neuen Passwort anmelden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password saved. You can sign in with your new password."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contraseña guardada. Puedes iniciar sesión con tu nueva contraseña."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mot de passe enregistré. Vous pouvez vous connecter avec le nouveau mot de passe."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パスワードを保存しました。新しいパスワードでログインできます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비밀번호가 저장되었습니다. 새 비밀번호로 로그인할 수 있습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密码已保存，可使用新密码登录。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密碼已儲存，可使用新密碼登入。"
+          }
+        }
+      }
+    },
+    "请使用当前手机号收到的短信验证码。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أدخل رمز الرسالة النصية المرسل إلى رقم هاتفك الحالي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib den SMS-Code für deine aktuelle Telefonnummer ein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the SMS code sent to your current phone number."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce el código SMS enviado a tu número actual."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez le code SMS envoyé à votre numéro actuel."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登録中の電話番号に届いたSMSコードを入力してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재 전화번호로 받은 문자 인증 코드를 입력하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请使用当前手机号收到的短信验证码。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請輸入發送至當前手機號碼的短訊驗證碼。"
+          }
+        }
+      }
+    },
     "设置新密码（至少 6 位）" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26271,65 +26743,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "該帳號未設定密碼，請使用驗證碼登入"
-          }
-        }
-      }
-    },
-    "语言" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اللغة"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sprache"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Language"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Idioma"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Langue"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "言語"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "언어"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "语言"
-          }
-        },
-        "zh-Hant-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語言"
           }
         }
       }
@@ -27864,65 +28277,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "跟我走"
-          }
-        }
-      }
-    },
-    "跟随系统语言，可在系统设置中更改此应用的语言。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "باتباع لغة النظام، يمكن تغيير لغة هذا التطبيق في إعدادات النظام."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abhängig von der Systemsprache kann die Sprache dieser App in den Systemeinstellungen geändert werden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Following the system language, the language of this app can be changed in the system settings."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Siguiendo el idioma del sistema, el idioma de esta aplicación se puede cambiar en la configuración del sistema."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suivant la langue du système, la langue de cette application peut être modifiée dans les paramètres système."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "システム言語に続いて、このアプリの言語もシステム設定で変更できます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "시스템 언어에 이어 시스템 설정에서 이 앱의 언어를 변경할 수 있습니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "跟随系统语言，可在系统设置中更改此应用的语言。"
-          }
-        },
-        "zh-Hant-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "跟隨系統語言，可在系統設定中變更此應用程式的語言。"
           }
         }
       }
@@ -31054,7 +31408,66 @@
         }
       }
     },
-    "默认 · 绿衣短发" : {
+    "默认 · 圣诞装" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الافتراضي · زي عيد الميلاد"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard · Weihnachtsoutfit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default · Santa outfit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predeterminado · Traje navideño"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par défaut · Tenue de Noël"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デフォルト · サンタ衣装"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본 · 산타 의상"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认 · 圣诞装"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設 · 聖誕裝"
+          }
+        }
+      }
+    },
+    "经典 · 绿衣短发" : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -31066,49 +31479,49 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klassisch · Grünes Hemd, kurze Haare"
+            "value" : "Klassisch · Grünes Shirt und kurze Haare"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Classic · Green shirt, short hair"
+            "value" : "Classic · Green shirt and short hair"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clásico · Camisa verde, pelo corto."
+            "value" : "Clásico · Camiseta verde y pelo corto"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Classique · Chemise verte, cheveux courts"
+            "value" : "Classique · Haut vert et cheveux courts"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "クラシック・グリーンシャツ、ショートヘア"
+            "value" : "クラシック · 緑の服と短髪"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "클래식 · 녹색 셔츠, 짧은 머리"
+            "value" : "클래식 · 초록 옷과 짧은 머리"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "默认 · 绿衣短发"
+            "value" : "经典 · 绿衣短发"
           }
         },
         "zh-Hant-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "預設 · 綠衣短髮"
+            "value" : "經典 · 綠衣短髮"
           }
         }
       }

@@ -36,6 +36,7 @@ enum BackupKey {
 }
 struct BackupClient {
     private let endpoint = URL(string: "https://www.cjym123.cn:8066/api/petmemorial/garden")!
+    var network: URLSession = .shared
     func request(method: String, key: String, body: Data? = nil, accountToken: String? = nil) async throws -> Data {
         var request = URLRequest(url: endpoint)
         request.httpMethod = method
@@ -44,7 +45,7 @@ struct BackupClient {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = body
         if let token = try accountToken ?? AccountVault.read()?.token { request.setValue(token, forHTTPHeaderField: "X-App-Token") }
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await network.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw MemorialError(message: L("服务器未响应，请稍后重试。")) }
         guard (200...299).contains(http.statusCode) else {
             let message = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["message"] as? String
@@ -70,7 +71,7 @@ struct BackupClient {
         struct Version: Decodable { let version: Int }
         return try JSONDecoder().decode(Version.self, from: data).version
     }
-    func load(key: String) async throws -> BackupEnvelope {
-        try MemorialCoding.decoder.decode(BackupEnvelope.self, from: await request(method: "GET", key: key))
+    func load(key: String, accountToken: String) async throws -> BackupEnvelope {
+        try MemorialCoding.decoder.decode(BackupEnvelope.self, from: await request(method: "GET", key: key, accountToken: accountToken))
     }
 }
