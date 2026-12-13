@@ -29,8 +29,10 @@ struct PublicMonument: Decodable, Identifiable {
     var memoryPhoto: MemoryPhoto? { photo.isEmpty ? nil : MemoryPhoto(id:"public-\(index)-\(photo.hashValue)",imageBase64:photo,caption:name) }
 }
 struct ParkClient {
-    static func request(_ method: String, body: Data? = nil, key: String? = nil, accountToken: String? = nil, path: String = "park") async throws -> Data {
+    static func request(_ method: String, body: Data? = nil, key: String? = nil, accountToken: String? = nil,
+                        path: String = "park", cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy) async throws -> Data {
         var request = URLRequest(url:URL(string:"https://www.cjym123.cn:8066/api/petmemorial/\(path)")!)
+        request.cachePolicy = cachePolicy
         request.httpMethod = method; request.httpBody = body; request.timeoutInterval = 25
         request.setValue("Bearer \(try key ?? BackupKey.read())",forHTTPHeaderField:"Authorization")
         request.setValue("application/json",forHTTPHeaderField:"Content-Type")

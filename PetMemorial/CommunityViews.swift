@@ -184,7 +184,6 @@ struct MemorialShareView:View {
     let monument:PublicMonument
     @Environment(\.dismiss) private var dismiss
     @State private var items:[Any]=[]
-    @State private var sharing=false
     @State private var error:String?
     private var url:URL? { monument.publicId.flatMap { URL(string:"https://www.cjym123.cn:8066/api/petmemorial/public/\($0)") } }
     var body:some View {
@@ -195,20 +194,50 @@ struct MemorialShareView:View {
                     Button {
                         let renderer=ImageRenderer(content:MemorialShareCard(monument:monument));renderer.scale=3
                         guard let image=renderer.uiImage,let url else { error=L("分享卡生成失败，请重试");return }
-                        items=[image,url];sharing=true
-                    } label:{ Label(L("分享纪念卡与链接"),systemImage:"square.and.arrow.up") }.buttonStyle(PillButton())
+                        items = [image, url]
+                    } label:{ Label(L("分享纪念卡与链接"),systemImage:"square.and.arrow.up") }
+                    .buttonStyle(PillButton())
+                    .background(ActivityAnchor(items: $items).accessibilityHidden(true))
                     if let url { ShareLink(item:url) { Label(L("仅分享访问链接"),systemImage:"link") } }
                     Text(L("链接可在浏览器打开，亲友无需安装 App。\n只包含已公开资料，信件和私密相册不会分享。")).font(.caption).multilineTextAlignment(.center).foregroundStyle(Palette.muted)
                     if let error { Text(error).foregroundStyle(.red) }
                 }.padding(20)
             }.background(Palette.cream).navigationTitle(L("分享想念")).navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button(L("完成")) { dismiss() }.accessibilityIdentifier("shareDone") }
-                .sheet(isPresented:$sharing) { ActivitySheet(items:items) }
         }.tint(Palette.green)
     }
 }
-struct ActivitySheet:UIViewControllerRepresentable {
-    let items:[Any]
-    func makeUIViewController(context:Context)->UIActivityViewController { UIActivityViewController(activityItems:items,applicationActivities:nil) }
-    func updateUIViewController(_ controller:UIActivityViewController,context:Context) {}
+struct ActivityAnchor: UIViewControllerRepresentable {
+    @Binding var items: [Any]
+
+    func makeUIViewController(context: Context) -> Presenter { Presenter() }
+
+    func updateUIViewController(_ controller: Presenter, context: Context) {
+        guard !items.isEmpty, !controller.isPresentingShare else { return }
+        controller.isPresentingShare = true
+        let pending = items
+        let binding = $items
+        DispatchQueue.main.async { [weak controller] in
+            guard let controller, controller.viewIfLoaded?.window != nil else {
+                controller?.isPresentingShare = false
+                binding.wrappedValue = []
+                return
+            }
+            let activity = UIActivityViewController(activityItems: pending, applicationActivities: nil)
+            if controller.traitCollection.userInterfaceIdiom == .pad { activity.modalPresentationStyle = .popover }
+            if let popover = activity.popoverPresentationController {
+                popover.sourceView = controller.view
+                popover.sourceRect = controller.view.bounds
+            }
+            activity.completionWithItemsHandler = { [weak controller] _, _, _, _ in
+                controller?.isPresentingShare = false
+                binding.wrappedValue = []
+            }
+            controller.present(activity, animated: true)
+        }
+    }
+
+    final class Presenter: UIViewController {
+        var isPresentingShare = false
+    }
 }

@@ -245,7 +245,7 @@ struct AccountLoginView: View {
                         Spacer()
                         Text(L("验证码验证成功后，未注册账号将自动注册。")).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
                     }
-                }.padding(26)
+                }.padding(26).frame(maxWidth: 560).frame(maxWidth: .infinity)
             }.scrollDismissesKeyboard(.interactively).background(Palette.cream).navigationTitle(L("账号登录")).navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItemGroup(placement:.keyboard) { Spacer(); Button(L("完成")) { focusedField=nil } }; ToolbarItem(placement:.cancellationAction) { Button(L("暂不登录")) { dismiss() }.disabled(account.busy || sending) } }
         }.tint(Palette.green).interactiveDismissDisabled(account.busy || sending)

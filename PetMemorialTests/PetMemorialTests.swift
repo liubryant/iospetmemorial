@@ -8,6 +8,42 @@ import UserNotifications
 
 final class PetMemorialTests: XCTestCase {
     @MainActor
+    func testGardenPreviewRejectsBlankFramesAndKeepsImageForOnlyTheSameGarden() {
+        let bounds = CGRect(x: 0, y: 0, width: 80, height: 80)
+        let renderer = UIGraphicsImageRenderer(size: bounds.size)
+        let blank = renderer.image { context in
+            UIColor(red: 0.89, green: 0.92, blue: 0.86, alpha: 1).setFill()
+            context.fill(bounds)
+        }
+        let transparent = renderer.image { _ in }
+        let rendered = renderer.image { context in
+            UIColor.white.setFill()
+            context.fill(bounds)
+            UIColor.brown.setFill()
+            context.fill(CGRect(x: 16, y: 16, width: 48, height: 48))
+        }
+
+        XCTAssertFalse(GardenPreviewState.isRendered(blank))
+        XCTAssertFalse(GardenPreviewState.isRendered(transparent))
+        XCTAssertTrue(GardenPreviewState.isRendered(rendered))
+
+        let cache = GardenPreviewState()
+        let owner = GardenPreviewState.Identity(accountID: "owner", gardenID: "garden")
+        let other = GardenPreviewState.Identity(accountID: "other", gardenID: "garden")
+        XCTAssertNil(cache.previousImage(for: owner))
+        let canvas = GardenCanvas()
+        let coordinator = GardenSceneView.Coordinator(onTap: { _ in }, previewState: cache, previewIdentity: owner)
+        coordinator.attach(canvas)
+        XCTAssertNil(canvas.preview.image)
+
+        cache.keep(rendered, for: owner)
+        XCTAssertTrue(cache.previousImage(for: owner) === rendered)
+        XCTAssertNil(cache.previousImage(for: other))
+        cache.keep(rendered, for: owner)
+        XCTAssertNil(cache.previousImage(for: other))
+    }
+
+    @MainActor
     func testHomeScreenQuickActionsRegistrationAndDelivery() throws {
         let expected: [HomeScreenAction] = [.garden, .town, .photos, .letters]
         let items = try XCTUnwrap(UIApplication.shared.shortcutItems)
@@ -367,7 +403,7 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(AppLocalization.asciiDigits("１２３ 456abc"),"123456")
     }
     func testEveryLanguageIsPackagedAndResolvesCriticalCopy() throws {
-        let bundle=Bundle(for:GardenPreviewCapture.self)
+        let bundle=Bundle(for:GardenPreviewState.self)
         for language in AppLocalization.supportedLanguages {
             let path=try XCTUnwrap(bundle.path(forResource:language,ofType:"lproj"),language)
             let localized=try XCTUnwrap(Bundle(path:path))

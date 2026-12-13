@@ -1,6 +1,8 @@
 import SwiftUI
 import PhotosUI
 import ImageIO
+import AVFoundation
+import NaturalLanguage
 import UniformTypeIdentifiers
 
 private struct AlbumImagePicker: UIViewControllerRepresentable {
@@ -91,6 +93,14 @@ struct EmptyMemoryView: View {
     }
 }
 struct PhotosView: View {
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    private func columns(for width: CGFloat) -> [GridItem] {
+        let count = textSize.isAccessibilitySize ? (width >= 760 ? 2 : 1)
+            : width >= 960 ? 4 : width >= 650 ? 3 : width >= 330 ? 2 : 1
+        return Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: count)
+    }
+
     private struct AvatarPresentation {
         let identity: String
         let review: PhotoReview
@@ -131,35 +141,39 @@ struct PhotosView: View {
             Group {
                 if store.garden == nil { EmptyMemoryView(symbol: "photo", title: L("先为它留一个位置"), detail: L("在花园页创建纪念资料，\n就能珍藏你们的照片。")) }
                 else {
-                    ScrollView {
-                        avatarSection
-                        if store.garden?.photos.isEmpty == true && (store.garden?.archivedPhotoCaptions ?? []).isEmpty {
-                            EmptyMemoryView(symbol: "photo.on.rectangle.angled", title: L("把最喜欢的瞬间留下"), detail: L("点击右上角添加照片。\n第一张照片也会出现在 3D 花园中。"))
-                                .padding(18)
-                        }
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: 14)], spacing: 14) {
-                            ForEach(store.garden?.photos ?? []) { photo in
-                                Button { selected = photo } label: {
-                                    VStack(alignment: .leading, spacing: 10) {
-                                        GeometryReader { geometry in
-                                            PhotoImage(photo: photo, contentMode: .fill)
-                                                .frame(width: geometry.size.width, height: geometry.size.height, alignment: .center)
-                                        }.frame(height: 180).background(Palette.cream).clipShape(RoundedRectangle(cornerRadius: 16))
-                                        Text(photo.caption.isEmpty ? L("关于你的记忆") : photo.caption).font(.subheadline).lineLimit(2).foregroundStyle(Palette.ink)
-                                        Text(photo.createdAt, style: .date).font(.caption2).foregroundStyle(Palette.muted)
-                                    }.padding(10).background(.white, in: RoundedRectangle(cornerRadius: 22))
-                                }.buttonStyle(.plain)
-                            }
-                        }.padding(18)
-                        let localIDs = Set((store.garden?.photos ?? []).map(\.id))
-                        let archived = (store.garden?.archivedPhotoCaptions ?? []).filter { !localIDs.contains($0.id) && !$0.caption.isEmpty }
-                        if !archived.isEmpty {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text(L("已备份的照片说明")).font(.headline)
-                                ForEach(archived) { Text($0.caption).foregroundStyle(Palette.muted) }
-                            }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 18)
-                        }
-                    }.background(Palette.cream)
+                    GeometryReader { viewport in
+                        ScrollView {
+                            VStack(spacing: 0) {
+                                avatarSection
+                                if store.garden?.photos.isEmpty == true && (store.garden?.archivedPhotoCaptions ?? []).isEmpty {
+                                    EmptyMemoryView(symbol: "photo.on.rectangle.angled", title: L("把最喜欢的瞬间留下"), detail: L("点击右上角添加照片。\n第一张照片也会出现在 3D 花园中。"))
+                                        .padding(18)
+                                }
+                                LazyVGrid(columns: columns(for: min(viewport.size.width, 1160)), spacing: 14) {
+                                    ForEach(store.garden?.photos ?? []) { photo in
+                                        Button { selected = photo } label: {
+                                            VStack(alignment: .leading, spacing: 10) {
+                                                GeometryReader { geometry in
+                                                    PhotoImage(photo: photo, contentMode: .fill)
+                                                        .frame(width: geometry.size.width, height: geometry.size.height, alignment: .center)
+                                                }.aspectRatio(viewport.size.width >= 650 ? 1.15 : 0.88, contentMode: .fit).background(Palette.cream).clipShape(RoundedRectangle(cornerRadius: 16))
+                                                Text(photo.caption.isEmpty ? L("关于你的记忆") : photo.caption).font(.subheadline).lineLimit(2).foregroundStyle(Palette.ink)
+                                                Text(photo.createdAt, style: .date).font(.caption2).foregroundStyle(Palette.muted)
+                                            }.padding(10).background(.white, in: RoundedRectangle(cornerRadius: 22))
+                                        }.buttonStyle(.plain)
+                                    }
+                                }.padding(18)
+                                let localIDs = Set((store.garden?.photos ?? []).map(\.id))
+                                let archived = (store.garden?.archivedPhotoCaptions ?? []).filter { !localIDs.contains($0.id) && !$0.caption.isEmpty }
+                                if !archived.isEmpty {
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        Text(L("已备份的照片说明")).font(.headline)
+                                        ForEach(archived) { Text($0.caption).foregroundStyle(Palette.muted) }
+                                    }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 18)
+                                }
+                            }.frame(maxWidth: 1160).frame(maxWidth: .infinity)
+                        }.background(Palette.cream)
+                    }
                 }
             }.navigationTitle(L("珍藏相册"))
                 .toolbar {
@@ -204,11 +218,7 @@ struct PhotosView: View {
                 .task(id: avatarIdentity) {
                     await loadAvatar()
                 }
-                .confirmationDialog(L("提交头像审核？"), isPresented: $confirmAvatar, titleVisibility: .visible) {
-                    Button(L("提交审核")) { Task { await submitAvatar() } }
-                } message: {
-                    Text(L("相册中的第一张照片将上传审核，通过后显示为纪念头像。公开纪念碑时，仍需单独确认发布。"))
-                }
+
         }
     }
     private var avatarSection: some View {
@@ -221,6 +231,11 @@ struct PhotosView: View {
                     .accessibilityHidden(currentAvatar == nil)
                 Button(L("提交首张照片审核")) { confirmAvatar = true }
                     .disabled(avatarBusy || (store.garden?.photos.isEmpty ?? true))
+                    .confirmationDialog(L("提交头像审核？"), isPresented: $confirmAvatar, titleVisibility: .visible) {
+                        Button(L("提交审核")) { Task { await submitAvatar() } }
+                    } message: {
+                        Text(L("相册中的第一张照片将上传审核，通过后显示为纪念头像。公开纪念碑时，仍需单独确认发布。"))
+                    }
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -356,7 +371,7 @@ struct PhotoDetail: View {
                     if let data = photo.imageData, let image = UIImage(data: data) { Image(uiImage: image).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 22)) }
                     Text(photo.caption).font(.body).lineSpacing(5).frame(maxWidth: .infinity, alignment: .leading)
                     Text(photo.createdAt, style: .date).font(.caption).foregroundStyle(.secondary)
-                }.padding(22)
+                }.padding(22).frame(maxWidth: 760).frame(maxWidth: .infinity)
             }.background(Palette.cream).navigationTitle(L("珍藏照片")).navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button(L("关闭")) { dismiss() } }
@@ -387,28 +402,83 @@ struct PhotoDetail: View {
 }
 struct LettersView: View {
     @EnvironmentObject private var store: GardenStore
+    var embedded = false
     @State private var compose = false
+    @State private var selectedLetterID: MemoryLetter.ID?
+
+    private var letters: [MemoryLetter] { store.garden?.letters ?? [] }
+
     var body: some View {
-        NavigationStack {
-            Group {
-                if store.garden == nil { EmptyMemoryView(symbol: "envelope", title: L("有些话，想慢慢对你说"), detail: L("先在花园页创建纪念资料，\n再写下属于你们的故事。")) }
-                else if store.garden?.letters.isEmpty == true { EmptyMemoryView(symbol: "envelope.open", title: L("第一封信，从这里开始"), detail: L("今天发生了什么？又想起了哪个瞬间？\n写下来，留给心里的它。")) }
-                else {
-                    List {
-                        ForEach(store.garden?.letters ?? []) { letter in
-                            NavigationLink { LetterDetail(letter: letter) } label: {
-                                VStack(alignment: .leading, spacing: 12) {
-                                    HStack { Image(systemName: "envelope").foregroundStyle(Palette.green); Text(letter.createdAt, style: .date).font(.caption).foregroundStyle(Palette.muted) }
-                                    Text(letter.text).font(.system(size: 17, design: .serif)).lineSpacing(5).lineLimit(4)
-                                }.padding(.vertical, 12)
-                            }.listRowBackground(Color.white)
-                        }
-                    }.scrollContentBackground(.hidden).background(Palette.cream)
+        Group {
+            if UIDevice.current.userInterfaceIdiom == .pad && !embedded {
+                NavigationSplitView {
+                    letterList
+                } detail: {
+                    if let letter = letters.first(where: { $0.id == selectedLetterID }) {
+                        LetterDetail(letter: letter).id(letter.id)
+                    } else {
+                        EmptyMemoryView(symbol: "envelope", title: L("写给你的信"),
+                                        detail: L("选择一封信，在这里阅读。"))
+                            .navigationTitle(L("写给你的信"))
+                    }
                 }
-            }.navigationTitle(L("写给你的信"))
-                .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { compose = true } label: { Image(systemName: "square.and.pencil").frame(width: 44, height: 44) }.disabled(store.garden == nil || (store.garden?.letters.count ?? 0) >= 100).accessibilityLabel(L("写一封信")) } }
-                .sheet(isPresented: $compose) { LetterComposer() }
+            } else if embedded {
+                letterList
+            } else {
+                NavigationStack { letterList }
+            }
         }
+        .sheet(isPresented: $compose) { LetterComposer() }
+        .onChange(of: store.garden?.id) { _ in selectedLetterID = nil }
+        .onChange(of: letters.map(\.id)) { ids in
+            if let selectedLetterID, !ids.contains(selectedLetterID) { self.selectedLetterID = nil }
+        }
+    }
+
+    private var letterList: some View {
+        Group {
+            if store.garden == nil {
+                EmptyMemoryView(symbol: "envelope", title: L("有些话，想慢慢对你说"),
+                                detail: L("先在花园页创建纪念资料，\n再写下属于你们的故事。"))
+            } else if letters.isEmpty {
+                EmptyMemoryView(symbol: "envelope.open", title: L("第一封信，从这里开始"),
+                                detail: L("今天发生了什么？又想起了哪个瞬间？\n写下来，留给心里的它。"))
+            } else if UIDevice.current.userInterfaceIdiom == .pad && !embedded {
+                List(selection: $selectedLetterID) {
+                    ForEach(letters) { letter in
+                        NavigationLink(value: letter.id) { letterRow(letter) }
+                            .listRowBackground(selectedLetterID == letter.id ? Palette.green.opacity(0.14) : Color.white)
+                    }
+                }.scrollContentBackground(.hidden).background(Palette.cream)
+            } else {
+                List {
+                    ForEach(letters) { letter in
+                        NavigationLink { LetterDetail(letter: letter) } label: { letterRow(letter) }
+                            .listRowBackground(Color.white)
+                    }
+                }.scrollContentBackground(.hidden).background(Palette.cream)
+            }
+        }
+        .navigationTitle(L("写给你的信"))
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button { compose = true } label: {
+                    Image(systemName: "square.and.pencil").frame(width: 44, height: 44)
+                }.disabled(store.garden == nil || letters.count >= 100)
+                    .accessibilityLabel(L("写一封信"))
+            }
+        }
+    }
+
+    private func letterRow(_ letter: MemoryLetter) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Image(systemName: "envelope").foregroundStyle(Palette.green)
+                Text(letter.createdAt, style: .date).font(.caption).foregroundStyle(Palette.muted)
+            }
+            Text(letter.text).font(.system(size: 17, design: .serif)).lineSpacing(5).lineLimit(4)
+                .foregroundStyle(Palette.ink)
+        }.padding(.vertical, 12)
     }
 }
 struct LetterComposer: View {
@@ -422,7 +492,8 @@ struct LetterComposer: View {
                 TextEditor(text: $text).scrollContentBackground(.hidden).font(.body).lineSpacing(7).onChange(of: text) { value in text = String(value.prefix(2000)) }
                     .overlay(alignment: .topLeading) { if text.isEmpty { Text(L("想你的时候，就写一封信吧……")).foregroundStyle(.secondary).padding(.top, 8).padding(.leading, 5).allowsHitTesting(false) } }
                 Text(L("{0}/2000 · 仅你可见", text.count)).font(.caption).foregroundStyle(Palette.muted)
-            }.padding(24).background(Palette.cream).navigationTitle(L("把想念写下来")).navigationBarTitleDisplayMode(.inline)
+            }.padding(24).frame(maxWidth: 690).frame(maxWidth: .infinity)
+                .background(Palette.cream).navigationTitle(L("把想念写下来")).navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button(L("取消")) { dismiss() } }
                     ToolbarItem(placement: .confirmationAction) { Button(L("存入信箱")) { store.addLetter(text); dismiss() }.disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
@@ -445,10 +516,17 @@ struct LetterDetail: View {
         if let status { return status.status != "none" }
         return store.garden?.letters.first(where: { $0.id == letter.id })?.boardSubmitted == true
     }
+    private var canShareAvatar: Bool {
+        status?.status == "published" || status?.status == "pending"
+    }
+    private var avatarActionTitle: String {
+        L(status?.avatarAttached == true ? "更新公告栏头像" : "公开宠物头像")
+    }
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 Text(L("亲爱的{0}：", store.garden?.name ?? L("你"))).font(.title2)
+                LetterReadAloudButton(text: letter.text)
                 Text(letter.text).font(.system(size: 18, design: .serif)).lineSpacing(9).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                 Text(letter.createdAt, style: .date).font(.caption).foregroundStyle(Palette.muted)
                 Divider()
@@ -456,10 +534,10 @@ struct LetterDetail: View {
                 if let boardError { Text(boardError).font(.caption).foregroundStyle(.red) }
                 if busy { ProgressView() }
                 if hasSubmission {
-                    if status?.status == "published" || status?.status == "pending" {
-                        if status?.avatarAvailable != true {
-                            Button(L("公开宠物头像")) { confirmAvatarShare = true }.disabled(busy)
-                        }
+                    if canShareAvatar {
+                        Button(avatarActionTitle) { confirmAvatarShare = true }
+                            .disabled(busy)
+                            .accessibilityIdentifier("letterAvatarShare")
                         if status?.avatarAttached == true {
                             Button(L("移除公告栏头像")) { Task { await changeAvatarSharing(false) } }.disabled(busy)
                         }
@@ -469,7 +547,7 @@ struct LetterDetail: View {
                 } else {
                     Button(L("匿名投稿到公告栏")) { confirmSubmit = true }.buttonStyle(PillButton(filled: false)).disabled(busy)
                 }
-            }.padding(26)
+            }.padding(26).frame(maxWidth: 690).frame(maxWidth: .infinity)
         }.background(Palette.cream).navigationTitle(L("一封想念")).navigationBarTitleDisplayMode(.inline)
             .toolbar { Button(role: .destructive) { confirm = true } label: { Image(systemName: "trash") }.accessibilityLabel(L("删除信件")).disabled(busy) }
             .confirmationDialog(L("删除这封信？此操作不可撤销。"), isPresented: $confirm, titleVisibility: .visible) {
@@ -483,21 +561,23 @@ struct LetterDetail: View {
             .confirmationDialog(L("撤回公告栏投稿"), isPresented: $confirmWithdraw, titleVisibility: .visible) {
                 Button(L("撤回公告栏投稿"), role: .destructive) { Task { await withdrawLetter() } }
             }
-            .confirmationDialog(L("公开宠物头像"), isPresented: $confirmAvatarShare, titleVisibility: .visible) {
-                Button(L("公开宠物头像")) { Task { await changeAvatarSharing(true) } }
+            .confirmationDialog(avatarActionTitle, isPresented: $confirmAvatarShare, titleVisibility: .visible) {
+                Button(avatarActionTitle) { Task { await changeAvatarSharing(true) } }
             } message: {
                 Text(L("将当前已通过审核的头像与这封信一起公开。更换头像后需要重新确认。"))
             }
-            .task { if hasSubmission { await refreshSubmission() } }
+            .task(id: letter.id) { await refreshSubmission() }
     }
 
     private func refreshSubmission() async {
         await perform {
             let response = try await LetterBoardClient.status(letter.id)
-            if response.status == "none" && store.garden?.letters.first(where: { $0.id == letter.id })?.boardSubmitted == true {
-                try store.markLetterSubmission(letter.id, submitted: false)
-            }
+            guard !Task.isCancelled else { return }
             status = response
+            let submitted = response.status != "none"
+            if submitted != (store.garden?.letters.first(where: { $0.id == letter.id })?.boardSubmitted == true) {
+                try store.markLetterSubmission(letter.id, submitted: submitted)
+            }
         }
     }
 
@@ -518,7 +598,16 @@ struct LetterDetail: View {
     }
 
     private func changeAvatarSharing(_ share: Bool) async {
-        await perform { status = try await LetterBoardClient.shareAvatar(letter.id, share: share) }
+        await perform {
+            if share {
+                let data = try await ParkClient.request("GET", path: "photo", cachePolicy: .reloadIgnoringLocalCacheData)
+                let review = try JSONDecoder().decode(PhotoReview.self, from: data)
+                guard review.status == "approved" else {
+                    throw MemorialError(message: review.message)
+                }
+            }
+            status = try await LetterBoardClient.shareAvatar(letter.id, share: share)
+        }
     }
 
     private func removeLetter() async {
@@ -570,7 +659,18 @@ struct LetterBoardStatus: Decodable {
 
 enum LetterBoardClient {
     static func feed() async throws -> [BoardLetter] {
-        try MemorialCoding.decoder.decode([BoardLetter].self, from: await ParkClient.request("GET", path: "letters"))
+        let data = try await ParkClient.request("GET", path: "letters", cachePolicy: .reloadIgnoringLocalCacheData)
+        return try MemorialCoding.decoder.decode([BoardLetter].self, from: data)
+    }
+
+    static func avatarData(at url: URL) async throws -> Data? {
+        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200,
+              response.mimeType == "image/jpeg",
+              !data.isEmpty,
+              data.count <= 100_000 else { return nil }
+        return data
     }
     static func plazaAvatars() async throws -> [Data] {
         let letters = try await feed()
@@ -584,11 +684,7 @@ enum LetterBoardClient {
         return await withTaskGroup(of: (Int, Data?).self) { group in
             for (index, url) in urls.enumerated() {
                 group.addTask {
-                    let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
-                    guard let (data, response) = try? await URLSession.shared.data(for: request),
-                          (response as? HTTPURLResponse)?.statusCode == 200,
-                          response.mimeType == "image/jpeg", data.count <= 100_000 else { return (index, nil) }
-                    return (index, data)
+                    (index, try? await avatarData(at: url))
                 }
             }
             var avatars = [Data?](repeating: nil, count: urls.count)
@@ -626,6 +722,7 @@ struct LetterBoardView: View {
     @AppStorage("letterBoardBlockedAuthors") private var blockedAuthors = ""
     @State private var letters: [BoardLetter] = []
     @State private var loading = true
+    @State private var avatarRevision = 0
     @State private var failure: String?
     @State private var reportTarget: BoardLetter?
     @State private var feedback: String?
@@ -696,6 +793,7 @@ struct LetterBoardView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 BoardPetAvatar(url: letter.avatarURL, size: 40)
+                    .id(avatarRevision)
                 Text(letter.publishedAt, style: .date).font(.caption).foregroundStyle(Palette.muted)
                 Spacer()
                 Menu {
@@ -712,6 +810,7 @@ struct LetterBoardView: View {
                             BoardPetAvatar(url: letter.avatarURL, size: 56)
                             Text(letter.publishedAt, style: .date).font(.caption).foregroundStyle(Palette.muted)
                         }
+                        LetterReadAloudButton(text: letter.text)
                         Text(verbatim: letter.text)
                             .font(.system(.body, design: .serif)).lineSpacing(8).textSelection(.enabled)
                     }
@@ -735,7 +834,10 @@ struct LetterBoardView: View {
         loading = true
         defer { loading = false }
         do {
-            letters = try await LetterBoardClient.feed()
+            let refreshedLetters = try await LetterBoardClient.feed()
+            guard !Task.isCancelled else { return }
+            letters = refreshedLetters
+            avatarRevision += 1
             failure = nil
         } catch { if !Task.isCancelled { failure = error.localizedDescription } }
     }
@@ -748,23 +850,129 @@ struct LetterBoardView: View {
     }
 }
 
+private struct LetterReadAloudButton: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var speech = LetterSpeechPlayer()
+    let text: String
+
+    var body: some View {
+        Button {
+            if speech.isReading {
+                speech.stop()
+            } else {
+                speech.read(text)
+            }
+        } label: {
+            Label(speech.isReading ? L("停止朗读") : L("朗读信件"),
+                  systemImage: speech.isReading ? "stop.fill" : "speaker.wave.2.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Palette.green)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .background(Palette.cream, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("letterReadAloud")
+        .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        .onDisappear { speech.stop() }
+        .onChange(of: text) { _ in speech.stop() }
+        .onChange(of: scenePhase) { phase in
+            if phase != .active { speech.stop() }
+        }
+    }
+}
+
+@MainActor
+private final class LetterSpeechPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
+    @Published private(set) var isReading = false
+    private let synthesizer = AVSpeechSynthesizer()
+    private var currentUtterance: AVSpeechUtterance?
+
+    override init() {
+        super.init()
+        synthesizer.usesApplicationAudioSession = false
+        synthesizer.delegate = self
+    }
+
+    func read(_ text: String) {
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = Self.voice(for: text)
+        currentUtterance = utterance
+        isReading = true
+        synthesizer.speak(utterance)
+    }
+
+    func stop() {
+        guard currentUtterance != nil else { return }
+        currentUtterance = nil
+        isReading = false
+        synthesizer.stopSpeaking(at: .immediate)
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        finish(utterance)
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        finish(utterance)
+    }
+
+    private nonisolated func finish(_ utterance: AVSpeechUtterance) {
+        Task { @MainActor [weak self] in
+            guard let self, self.currentUtterance === utterance else { return }
+            self.currentUtterance = nil
+            self.isReading = false
+        }
+    }
+
+    private static func voice(for text: String) -> AVSpeechSynthesisVoice? {
+        let language = NLLanguageRecognizer.dominantLanguage(for: text)?.rawValue
+            ?? Bundle.main.preferredLocalizations.first ?? "zh-Hans"
+        let locale: String
+        switch language {
+        case "zh-Hans": locale = "zh-CN"
+        case "zh-Hant": locale = "zh-TW"
+        case "zh-Hant-HK": locale = "zh-HK"
+        default: locale = language
+        }
+
+        let systemVoice = AVSpeechSynthesisVoice(language: locale)
+        if systemVoice?.gender == .female { return systemVoice }
+
+        let languageCode = locale.split(separator: "-").first
+        let matchingVoices = AVSpeechSynthesisVoice.speechVoices().filter {
+            $0.gender == .female && $0.language.split(separator: "-").first == languageCode
+        }
+        let preferredLocale = systemVoice?.language ?? locale
+        return matchingVoices.first { $0.language == preferredLocale && $0.quality == .default }
+            ?? matchingVoices.first { $0.language == preferredLocale }
+            ?? matchingVoices.first
+            ?? systemVoice
+    }
+}
+
 private struct BoardPetAvatar: View {
     let url: URL?
     let size: CGFloat
+    @State private var photo: UIImage?
 
     var body: some View {
         Circle().fill(Palette.cream)
             .frame(width: size, height: size)
             .overlay {
-                if let url {
-                    AsyncImage(url: url) { phase in
-                        if case let .success(image) = phase { image.resizable().scaledToFill() }
-                        else { placeholder }
-                    }
+                if let photo {
+                    Image(uiImage: photo).resizable().scaledToFill()
+                        .frame(width: size, height: size)
                 } else { placeholder }
             }
             .clipShape(Circle())
             .accessibilityHidden(true)
+            .task(id: url) {
+                photo = nil
+                guard let url, let data = try? await LetterBoardClient.avatarData(at: url),
+                      !Task.isCancelled else { return }
+                photo = UIImage(data: data)
+            }
     }
 
     private var placeholder: some View {

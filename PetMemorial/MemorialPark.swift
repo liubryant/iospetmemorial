@@ -66,6 +66,11 @@ enum ParkLayout {
         return [x, 0, Float(index / 6) * -3.0 + 6]
     }
     static func arrival(_ index:Int)->SIMD3<Float> { position(index)+[0,0,1.2] }
+    static func plazaLampX(_ x: Float, at z: Float) -> Float {
+        // Keep the view from the board's arrival point clear of the lamppost.
+        x > 0 && z == 24.5 ? 7.2 : x
+    }
+
     static func isWalkable(_ p: SIMD3<Float>) -> Bool {
         guard abs(p.x) < (p.z > 11 ? 19 : 12), p.z > -19, p.z < 29 else { return false }
         if TownPlace.allCases.filter({ $0 == .memories || $0 == .post }).contains(where: { abs(p.x - $0.center.x) < 3.4 && abs(p.z - $0.center.z) < 2.7 }) { return false }
@@ -76,7 +81,9 @@ enum ParkLayout {
         for x:Float in [-4.7,4.7] {
             for z:Float in [13,20,26] { if abs(p.x-x)<0.95 && abs(p.z-z)<0.65 { return false } }
             if abs(p.x-x)<1.1 && abs(p.z-16)<0.6 { return false }
-            for z:Float in [14.5,24.5] { if abs(p.x-x)<0.35 && abs(p.z-z)<0.35 { return false } }
+            for z: Float in [14.5, 24.5] {
+                if abs(p.x - plazaLampX(x, at: z)) < 0.35 && abs(p.z - z) < 0.35 { return false }
+            }
         }
         return !(0..<count).contains { index in
             let d = p - position(index)
@@ -107,16 +114,19 @@ struct MemorialParkScene: UIViewRepresentable {
     let garden: MemorialGarden?
     let plots: [PublicMonument]
     var boardAvatars: [Data] = []
+    var viewportSize: CGSize = .zero
     func makeCoordinator() -> Coordinator { Coordinator(controls, avatarStyle: avatarStyle) }
     func makeUIView(context: Context) -> ARView {
         let view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
         view.renderOptions = [.disableMotionBlur, .disableDepthOfField, .disableCameraGrain]
+        context.coordinator.updateViewport(viewportSize)
         context.coordinator.attach(view)
         context.coordinator.refresh(garden, plots: plots)
         context.coordinator.updateBoardAvatars(boardAvatars)
         return view
     }
     func updateUIView(_ view: ARView, context: Context) {
+        context.coordinator.updateViewport(viewportSize)
         context.coordinator.updateAvatar(avatarStyle)
         context.coordinator.refresh(garden, plots: plots)
         context.coordinator.updateBoardAvatars(boardAvatars)
@@ -155,6 +165,7 @@ struct MemorialParkScene: UIViewRepresentable {
         var subscription: Cancellable?
         var yaw: Float = 0
         var distance: Float = 10.5
+        private var viewportSize: CGSize = .zero
         var phase: Float = 0
         var signature = ""
         var nearestTick: Float = 0
@@ -175,7 +186,6 @@ struct MemorialParkScene: UIViewRepresentable {
         func attach(_ view: ARView) {
             self.view = view; view.scene.addAnchor(root)
             root.addChild(camera); root.addChild(monuments); root.addChild(player);root.addChild(pet);root.addChild(affection)
-            camera.camera.fieldOfViewInDegrees = 58
             view.environment.background = .color(UIColor(red: 0.85, green: 0.91, blue: 0.86, alpha: 1))
             view.environment.lighting.intensityExponent = 1
             let light = sunlight; light.light.intensity = 2800
@@ -595,6 +605,13 @@ struct MemorialParkScene: UIViewRepresentable {
         func faceCamera() {
             player.orientation = simd_quatf(angle:yaw + .pi,axis:[0,1,0])
         }
+        func updateViewport(_ size: CGSize) {
+            guard size != viewportSize else { return }
+            viewportSize = size
+            let aspect = size.height > 0 ? Float(size.width / size.height) : 0
+            camera.camera.fieldOfViewInDegrees = 58 + min(13, max(0, (aspect - 0.9) * 14))
+        }
+
         func updateCamera() {
             controls.mapPosition = player.position
             // Raise the entrance framing so the plaza centerpiece clears the top controls.
@@ -956,14 +973,15 @@ struct MemorialParkScene: UIViewRepresentable {
                     }
                 }
                 for z:Float in [14.5,24.5] {
-                    box(root,[x,1.35,z],[0.09,2.7,0.09],green)
-                    box(root,[x,0.1,z],[0.42,0.2,0.42],stone)
+                    let lampX = ParkLayout.plazaLampX(x, at: z)
+                    box(root,[lampX,1.35,z],[0.09,2.7,0.09],green)
+                    box(root,[lampX,0.1,z],[0.42,0.2,0.42],stone)
                     let glow=ModelEntity(mesh:.generateBox(size:[0.32,0.48,0.32],cornerRadius:0.08),materials:[UnlitMaterial(color:.white)])
-                    glow.position=[x,2.75,z];root.addChild(glow);lampGlow.append(glow)
-                    box(root,[x,3.03,z],[0.48,0.09,0.48],green)
-                    box(root,[x,2.49,z],[0.44,0.07,0.44],green)
+                    glow.position=[lampX,2.75,z];root.addChild(glow);lampGlow.append(glow)
+                    box(root,[lampX,3.03,z],[0.48,0.09,0.48],green)
+                    box(root,[lampX,2.49,z],[0.44,0.07,0.44],green)
                     if z == 24.5 {
-                        let light=PointLight();light.position=[x,2.6,z];light.light.color=UIColor(red:1,green:0.79,blue:0.48,alpha:1);light.light.attenuationRadius=8;light.light.intensity=0
+                        let light=PointLight();light.position=[lampX,2.6,z];light.light.color=UIColor(red:1,green:0.79,blue:0.48,alpha:1);light.light.attenuationRadius=8;light.light.intensity=0
                         root.addChild(light);plazaLights.append(light)
                     }
                 }
@@ -1174,21 +1192,31 @@ struct MemorialParkScene: UIViewRepresentable {
 
 struct ParkJoystick: View {
     let controls: ParkControls
+    var diameter: CGFloat = 116
+    var viewportSize: CGSize = .zero
     @State private var offset = CGSize.zero
+    @GestureState private var dragging = false
     var body: some View {
-        Circle().fill(.regularMaterial).frame(width:116,height:116)
+        let travel = diameter * 0.31
+        Circle().fill(.regularMaterial).frame(width: diameter, height: diameter)
             .overlay(Circle().stroke(.white.opacity(0.6),lineWidth:2))
-            .overlay(Circle().fill(Palette.green.opacity(0.8)).frame(width:48,height:48).offset(offset))
-            .gesture(DragGesture(minimumDistance:0).onChanged { value in
+            .overlay(Circle().fill(Palette.green.opacity(0.8)).frame(width: diameter * 0.41, height: diameter * 0.41).offset(offset))
+            .gesture(DragGesture(minimumDistance:0).updating($dragging) { _, active, _ in active = true }.onChanged { value in
                 controls.autoWalk = false
                 controls.active = true
                 let x=value.translation.width, y=value.translation.height
-                let length=max(1,sqrt(x*x+y*y)/36)
+                let length = max(1, hypot(x, y) / travel)
                 offset=CGSize(width:x/length,height:y/length)
-                controls.movement=[Float(offset.width/36),Float(offset.height/36)]
+                controls.movement = [Float(offset.width / travel), Float(offset.height / travel)]
             }.onEnded { _ in offset = .zero; controls.movement = .zero })
             .accessibilityElement(children: .ignore).accessibilityIdentifier("parkJoystick").accessibilityLabel(L("行走摇杆")).accessibilityHint(L("拖动摇杆在纪念园中行走"))
-            .onDisappear { controls.movement = .zero }
+            .onChange(of: dragging) { active in if !active { reset() } }
+            .onChange(of: viewportSize) { _ in reset() }
+            .onDisappear { reset() }
+    }
+    private func reset() {
+        offset = .zero
+        controls.movement = .zero
     }
 }
 
@@ -1200,5 +1228,5 @@ enum TownPlace: String, CaseIterable, Identifiable {
     var icon:String { switch self { case .plaza:"map";case .memories:"photo.on.rectangle.angled";case .post:"envelope";case .meadow:"pawprint";case .board:"pin.fill" } }
     var detail:String { switch self { case .plaza:L("从这里出发，去看看想念的伙伴");case .memories:L("翻开照片，重温一起生活的日子");case .post:L("把没说完的话，写进私密信箱");case .meadow:L("散步、抚摸、追球，陪它待一会儿");case .board:L("读一读写给伙伴的精选来信") } }
     var center:SIMD3<Float> { switch self { case .plaza:[0,0,18];case .memories:[-10,0,17];case .post:[-10,0,25];case .meadow:[11,0,18];case .board:[4.8,0,21.5] } }
-    var arrival:SIMD3<Float> { switch self { case .plaza:[0,0,24];case .memories:[-10,0,21];case .post:[-10,0,28];case .meadow:[11,0,22];case .board:[4.8,0,23.4] } }
+    var arrival:SIMD3<Float> { switch self { case .plaza:[0,0,24];case .memories:[-10,0,21];case .post:[-10,0,28];case .meadow:[11,0,22];case .board:[4.8,0,24.8] } }
 }

@@ -119,7 +119,9 @@ struct SettingsView: View {
                             .font(.caption).lineSpacing(5).multilineTextAlignment(.center)
                     }.foregroundStyle(Palette.muted).frame(maxWidth:.infinity).padding(.vertical,12)
                 }.listRowBackground(Color.clear)
-            }.listStyle(.insetGrouped).scrollContentBackground(.hidden).background(Palette.cream).navigationTitle(L("我的"))
+            }.listStyle(.insetGrouped).scrollContentBackground(.hidden)
+                .frame(maxWidth: 720).frame(maxWidth: .infinity)
+                .background(Palette.cream).navigationTitle(L("我的"))
                 .alert(L("开启私密云备份？"), isPresented: $consent) {
                     Button(L("暂不开启"), role: .cancel) { }
                     Button(L("同意并备份")) { Task { await store.enableCloud() } }
